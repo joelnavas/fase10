@@ -81,7 +81,14 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     
     newPlayerStates = newPlayerStates.map(player => {
         const progress = roundState[player.playerId];
-        const newTotalScore = player.totalScore + (progress.advanced ? 0 : progress.score);
+        
+        let scoreForRound = 0;
+        if (game.gameMode === 'points') {
+          // If player did not advance, add the round score.
+          scoreForRound = progress.advanced ? 0 : progress.score;
+        }
+
+        const newTotalScore = player.totalScore + scoreForRound;
         const newPhase = player.currentPhase + (progress.advanced ? 1 : 0);
 
         return {
