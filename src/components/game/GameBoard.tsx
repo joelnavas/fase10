@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useGameStore } from '@/hooks/useGameStore';
 import type { Game, PlayerState } from '@/lib/types';
@@ -50,7 +50,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     }
   }, [gameId, getGameById, router, allGames]);
   
-  const initializeRoundState = (currentGame: Game) => {
+  const initializeRoundState = useCallback((currentGame: Game) => {
     const initialState: RoundState = {};
     currentGame.playerStates.forEach(p => {
       initialState[p.playerId] = { score: 0, advanced: false };
@@ -59,7 +59,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     setAdvancementOrder([]);
     setIsRoundOver(false);
     setAiSuggestion(null);
-  };
+  }, []);
 
   const handlePlayerChange = (playerId: string, score: number, advanced: boolean) => {
     setRoundState(prev => ({
@@ -74,57 +74,60 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     }
   };
 
-  const handleEndRound = (closerId: string) => {
-    if (!game) return;
+  const handleEndRound = useCallback((closerId: string) => {
+    setGame(prevGame => {
+        if (!prevGame) return null;
 
-    let newPlayerStates = [...game.playerStates];
-    
-    newPlayerStates = newPlayerStates.map(player => {
-        const progress = roundState[player.playerId];
-        const newTotalScore = player.totalScore + (progress.advanced ? 0 : progress.score);
-        const newPhase = player.currentPhase + (progress.advanced ? 1 : 0);
+        let newPlayerStates = [...prevGame.playerStates];
+        
+        newPlayerStates = newPlayerStates.map(player => {
+            const progress = roundState[player.playerId];
+            const newTotalScore = player.totalScore + (progress.advanced ? 0 : progress.score);
+            const newPhase = player.currentPhase + (progress.advanced ? 1 : 0);
 
-        return {
-            ...player,
-            currentPhase: newPhase,
-            totalScore: newTotalScore,
-            progress: [
-                ...player.progress,
-                { roundNumber: game.currentRound, phase: player.currentPhase, score: progress.score, advanced: progress.advanced }
-            ]
+            return {
+                ...player,
+                currentPhase: newPhase,
+                totalScore: newTotalScore,
+                progress: [
+                    ...player.progress,
+                    { roundNumber: prevGame.currentRound, phase: player.currentPhase, score: progress.score, advanced: progress.advanced }
+                ]
+            };
+        });
+
+        const newRoundHistory = {
+            roundNumber: prevGame.currentRound,
+            closer: { playerId: closerId, name: prevGame.players.find(p=>p.id === closerId)?.name || '' },
+            advancements: advancementOrder.map((playerId, index) => ({ playerId, order: index + 1 })),
         };
+
+        let winner: PlayerState | undefined = undefined;
+        const playersCompletingPhase10 = newPlayerStates.filter(p => p.currentPhase > 10);
+
+        if (playersCompletingPhase10.length > 0) {
+            const sortedByScore = [...newPlayerStates].sort((a,b) => a.totalScore - b.totalScore);
+            winner = sortedByScore[0];
+        }
+
+        const updatedGame: Game = {
+            ...prevGame,
+            playerStates: newPlayerStates,
+            status: winner ? 'finished' : 'ongoing',
+            winner: winner,
+            roundHistory: [...prevGame.roundHistory, newRoundHistory],
+        };
+
+        updateGame(updatedGame);
+
+        if (!winner) {
+          setIsRoundOver(true);
+          toast({ title: `Ronda ${prevGame.currentRound} Finalizada`, description: `Revisa los puntajes y continúa a la siguiente ronda.` });
+        }
+        
+        return updatedGame;
     });
-
-    const newRoundHistory = {
-        roundNumber: game.currentRound,
-        closer: { playerId: closerId, name: game.players.find(p=>p.id === closerId)?.name || '' },
-        advancements: advancementOrder.map((playerId, index) => ({ playerId, order: index + 1 })),
-    };
-
-    let winner: PlayerState | undefined = undefined;
-    const playersCompletingPhase10 = newPlayerStates.filter(p => p.currentPhase > 10);
-
-    if (playersCompletingPhase10.length > 0) {
-        const sortedByScore = [...newPlayerStates].sort((a,b) => a.totalScore - b.totalScore);
-        winner = sortedByScore[0];
-    }
-
-    const updatedGame: Game = {
-        ...game,
-        playerStates: newPlayerStates,
-        status: winner ? 'finished' : 'ongoing',
-        winner: winner,
-        roundHistory: [...game.roundHistory, newRoundHistory],
-    };
-
-    updateGame(updatedGame);
-    setGame(updatedGame);
-
-    if (!winner) {
-      setIsRoundOver(true);
-      toast({ title: `Ronda ${game.currentRound} Finalizada`, description: `Revisa los puntajes y continúa a la siguiente ronda.` });
-    }
-  };
+  }, [roundState, advancementOrder, updateGame, toast]);
   
   const handleStartNextRound = () => {
     if (!game) return;
