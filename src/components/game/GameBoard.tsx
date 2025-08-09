@@ -15,9 +15,9 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { runFlow } from '@genkit-ai/next/client';
 import { suggestionFlow } from '@/ai/flows/phase-master';
 
-export type RoundState = {
+export type RoundInputs = {
   [playerId: string]: {
-    score: number;
+    score: number | string; // Allow string for empty input
     advanced: boolean;
   };
 };
@@ -26,18 +26,18 @@ export default function GameBoard({ gameId }: { gameId: string }) {
   const router = useRouter();
   const { getGameById, updateGame, isStoreInitialized } = useGameStore();
   const [game, setGame] = useState<Game | null>(null);
-  const [roundState, setRoundState] = useState<RoundState>({});
+  const [roundInputs, setRoundInputs] = useState<RoundInputs>({});
   const { toast } = useToast();
   const [aiSuggestion, setAiSuggestion] = useState<string | null>(null);
   const [isAiLoading, setIsAiLoading] = useState(false);
   const [isRoundOver, setIsRoundOver] = useState(false);
 
   const initializeRoundState = useCallback((currentGame: Game) => {
-    const initialState: RoundState = {};
+    const initialState: RoundInputs = {};
     currentGame.playerStates.forEach(p => {
       initialState[p.playerId] = { score: 0, advanced: false };
     });
-    setRoundState(initialState);
+    setRoundInputs(initialState);
     setIsRoundOver(false);
     setAiSuggestion(null);
   }, []);
@@ -55,20 +55,22 @@ export default function GameBoard({ gameId }: { gameId: string }) {
       }
     }
   }, [gameId, getGameById, router, isStoreInitialized, initializeRoundState]);
-
-  const handlePlayerChange = (playerId: string, score: number, advanced: boolean) => {
-    setRoundState(prev => ({
-        ...prev,
-        [playerId]: { score, advanced },
-    }));
+  
+  const handlePlayerInputChange = (playerId: string, score: number | string, advanced: boolean) => {
+      setRoundInputs(prev => ({
+          ...prev,
+          [playerId]: { score, advanced },
+      }));
   };
   
   const handleEndRound = useCallback((closerPlayerId: string) => {
     if (!game) return;
 
     const newPlayerStates = game.playerStates.map(player => {
-        const progress = roundState[player.playerId];
-        const newTotalScore = player.totalScore + (progress.advanced ? 0 : progress.score);
+        const progress = roundInputs[player.playerId];
+        const roundScore = Number(progress.score) || 0;
+        
+        const newTotalScore = player.totalScore + (progress.advanced ? 0 : roundScore);
         const newPhase = player.currentPhase + (progress.advanced ? 1 : 0);
         
         return {
@@ -77,12 +79,12 @@ export default function GameBoard({ gameId }: { gameId: string }) {
             totalScore: newTotalScore,
             progress: [
                 ...player.progress,
-                { roundNumber: game.currentRound, phase: player.currentPhase, score: progress.score, advanced: progress.advanced }
+                { roundNumber: game.currentRound, phase: player.currentPhase, score: roundScore, advanced: progress.advanced }
             ]
         };
     });
 
-    const advancements = Object.entries(roundState)
+    const advancements = Object.entries(roundInputs)
         .filter(([, state]) => state.advanced)
         .map(([playerId]) => ({ playerId, order: 0 }));
     
@@ -103,7 +105,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         if (game.gameMode === 'points') {
             winner = potentialWinners.sort((a, b) => a.totalScore - b.totalScore)[0];
         } else {
-            const finalRoundAdvancers = Object.entries(roundState)
+            const finalRoundAdvancers = Object.entries(roundInputs)
                 .filter(([, state]) => state.advanced)
                 .map(([playerId]) => playerId);
 
@@ -142,7 +144,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         setIsRoundOver(true);
         toast({ title: `Ronda ${game.currentRound} Finalizada`, description: `Revisa los puntajes y continúa a la siguiente ronda.` });
     }
-  }, [game, roundState, updateGame, toast]);
+  }, [game, roundInputs, updateGame, toast]);
   
   const handleStartNextRound = () => {
     if (!game) return;
@@ -175,16 +177,6 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         setIsAiLoading(false);
     }
   };
-
-  const sortedPlayerStatesForLeaderboard = useMemo(() => {
-    if (!game) return [];
-    return [...game.playerStates].sort((a, b) => {
-      if (b.currentPhase !== a.currentPhase) {
-        return b.currentPhase - a.currentPhase;
-      }
-      return a.totalScore - b.totalScore;
-    });
-  }, [game]);
   
   if (!isStoreInitialized || !game) {
     return (
@@ -224,7 +216,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         <Card className="text-center p-6">
             <CardTitle className="text-2xl font-headline">Resultados de la Ronda {game.currentRound - 1}</CardTitle>
             <CardDescription className="mb-4">¡Ronda completada! Revisa la tabla de posiciones.</CardDescription>
-            <Leaderboard playerStates={sortedPlayerStatesForLeaderboard} gameMode={game.gameMode} currentPlayerTurnId={game.currentPlayerTurnId}/>
+            <Leaderboard playerStates={game.playerStates} gameMode={game.gameMode} currentPlayerTurnId={game.currentPlayerTurnId}/>
             <Button size="lg" onClick={handleStartNextRound} className="mt-6">
                 <Play className="mr-2 h-5 w-5" />
                 Iniciar Ronda {game.currentRound}
@@ -237,8 +229,8 @@ export default function GameBoard({ gameId }: { gameId: string }) {
                 key={player.playerId}
                 player={player}
                 gameMode={game.gameMode}
-                roundState={roundState[player.playerId]}
-                onChange={(score, advanced) => handlePlayerChange(player.playerId, score, advanced)}
+                roundInputs={roundInputs[player.playerId]}
+                onChange={handlePlayerInputChange}
                 onEndRound={() => handleEndRound(player.playerId)}
                 onGetSuggestion={() => handleGetSuggestion(player.playerId)}
                 isAiLoading={isAiLoading}
@@ -248,7 +240,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         </div>
       )}
 
-      <Leaderboard playerStates={sortedPlayerStatesForLeaderboard} gameMode={game.gameMode} currentPlayerTurnId={game.currentPlayerTurnId}/>
+      <Leaderboard playerStates={game.playerStates} gameMode={game.gameMode} currentPlayerTurnId={game.currentPlayerTurnId}/>
     </div>
   );
 }

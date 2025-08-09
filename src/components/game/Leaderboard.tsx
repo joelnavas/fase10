@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Trophy } from 'lucide-react';
 import { Badge } from '../ui/badge';
+import { useMemo } from 'react';
 
 type LeaderboardProps = {
   playerStates: PlayerState[];
@@ -13,6 +14,21 @@ type LeaderboardProps = {
 };
 
 export default function Leaderboard({ playerStates, gameMode, currentPlayerTurnId }: LeaderboardProps) {
+  const playerRanks = useMemo(() => {
+    const sortedPlayers = [...playerStates].sort((a, b) => {
+      if (b.currentPhase !== a.currentPhase) {
+        return b.currentPhase - a.currentPhase;
+      }
+      return a.totalScore - b.totalScore;
+    });
+    
+    const ranks = new Map<string, number>();
+    sortedPlayers.forEach((player, index) => {
+      ranks.set(player.playerId, index + 1);
+    });
+    return ranks;
+  }, [playerStates]);
+
   return (
     <Card>
       <CardHeader>
@@ -32,9 +48,9 @@ export default function Leaderboard({ playerStates, gameMode, currentPlayerTurnI
             </TableRow>
           </TableHeader>
           <TableBody>
-            {playerStates.map((player, index) => (
-              <TableRow key={player.playerId} className={index === 0 ? 'bg-primary/10' : ''}>
-                <TableCell className="font-bold">{index + 1}</TableCell>
+            {playerStates.map((player) => (
+              <TableRow key={player.playerId} className={playerRanks.get(player.playerId) === 1 ? 'bg-primary/10' : ''}>
+                <TableCell className="font-bold">{playerRanks.get(player.playerId)}</TableCell>
                 <TableCell className="font-medium flex items-center gap-2">
                   {player.name}
                   {player.playerId === currentPlayerTurnId && (
