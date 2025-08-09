@@ -5,22 +5,32 @@ import type { Game } from '@/lib/types';
 
 const STORE_KEY = 'phase-master-games';
 
+// State to prevent hydration errors
+let hasLoadedFromStorage = false;
+let initialGames: Game[] = [];
+
 export function useGameStore() {
-  const [games, setGames] = useState<Game[]>([]);
+  const [games, setGames] = useState<Game[]>(initialGames);
 
   useEffect(() => {
-    try {
-      const item = window.localStorage.getItem(STORE_KEY);
-      if (item) {
-        setGames(JSON.parse(item));
+    // Load from localStorage only once on the client
+    if (!hasLoadedFromStorage && typeof window !== 'undefined') {
+      try {
+        const item = window.localStorage.getItem(STORE_KEY);
+        if (item) {
+          initialGames = JSON.parse(item);
+          setGames(initialGames);
+        }
+      } catch (error) {
+        console.error("Failed to load games from localStorage", error);
       }
-    } catch (error) {
-      console.error("Failed to load games from localStorage", error);
+      hasLoadedFromStorage = true;
     }
   }, []);
 
   const saveGamesToStorage = useCallback((updatedGames: Game[]) => {
     try {
+      initialGames = updatedGames; // Keep in-memory cache in sync
       setGames(updatedGames);
       window.localStorage.setItem(STORE_KEY, JSON.stringify(updatedGames));
     } catch (error) {

@@ -25,32 +25,27 @@ type RoundState = {
 
 export default function GameBoard({ gameId }: { gameId: string }) {
   const router = useRouter();
-  const { getGameById, updateGame } = useGameStore();
+  const { getGameById, updateGame, games: allGames } = useGameStore();
   const [game, setGame] = useState<Game | null>(null);
   const [roundState, setRoundState] = useState<RoundState>({});
   const [advancementOrder, setAdvancementOrder] = useState<string[]>([]);
   const { toast } = useToast();
   const [aiSuggestion, setAiSuggestion] = useState<string | null>(null);
   const [isAiLoading, setIsAiLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const loadedGame = getGameById(gameId);
-    if (loadedGame) {
-      setGame(loadedGame);
-      initializeRoundState(loadedGame);
-    } else {
-        // Wait a bit for store to load
-        setTimeout(() => {
-            const loadedGame = getGameById(gameId);
-            if (loadedGame) {
-                setGame(loadedGame);
-                initializeRoundState(loadedGame);
-            } else {
-                router.push('/');
-            }
-        }, 500);
+    if (allGames.length > 0) {
+      const loadedGame = getGameById(gameId);
+      if (loadedGame) {
+        setGame(loadedGame);
+        initializeRoundState(loadedGame);
+      } else {
+        router.push('/');
+      }
+      setIsLoading(false);
     }
-  }, [gameId, getGameById, router]);
+  }, [gameId, getGameById, router, allGames]);
   
   const initializeRoundState = (currentGame: Game) => {
     const initialState: RoundState = {};
@@ -181,11 +176,20 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     });
   }, [game]);
 
-  if (!game) {
+  if (isLoading) {
     return (
         <div className="flex flex-col items-center justify-center h-full text-center">
             <h2 className="text-2xl font-semibold">Cargando Partida...</h2>
-            <p className="text-muted-foreground mt-2">Si no carga, es posible que la partida no exista.</p>
+            <p className="text-muted-foreground mt-2">Por favor, espera.</p>
+        </div>
+    );
+  }
+  
+  if (!game) {
+    return (
+        <div className="flex flex-col items-center justify-center h-full text-center">
+            <h2 className="text-2xl font-semibold">Partida no encontrada</h2>
+            <p className="text-muted-foreground mt-2">No se pudo encontrar la partida. Puede que haya sido eliminada.</p>
             <Button asChild variant="outline" className="mt-4">
                 <Link href="/"><ArrowLeft className="mr-2 h-4 w-4" />Volver al Inicio</Link>
             </Button>
