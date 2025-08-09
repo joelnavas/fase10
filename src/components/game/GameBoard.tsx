@@ -3,14 +3,14 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useGameStore } from '@/hooks/useGameStore';
-import type { Game, PlayerState } from '@/lib/types';
+import type { Game, Player, PlayerState } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import Leaderboard from './Leaderboard';
 import PlayerCard from './PlayerCard';
 import WinnerDialog from './WinnerDialog';
 import { useToast } from '@/hooks/use-toast';
-import { BrainCircuit, Play } from 'lucide-react';
+import { BrainCircuit, Play, Check } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { runFlow } from '@genkit-ai/next/client';
 import { suggestionFlow } from '@/ai/flows/phase-master';
@@ -103,8 +103,6 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         if (game.gameMode === 'points') {
             winner = potentialWinners.sort((a, b) => a.totalScore - b.totalScore)[0];
         } else {
-             // In no-points mode, the first to complete phase 10 wins.
-             // We check who advanced in the final round among those who completed phase 10
             const finalRoundAdvancers = Object.entries(roundState)
                 .filter(([, state]) => state.advanced)
                 .map(([playerId]) => playerId);
@@ -114,21 +112,24 @@ export default function GameBoard({ gameId }: { gameId: string }) {
             );
 
             winner = newPlayerStates.find(p => p.playerId === winnerId);
-
-            // Fallback if the closer wasn't in the list for some reason
+            
             if (!winner && potentialWinners.some(p => p.playerId === closerPlayerId)) {
                 winner = newPlayerStates.find(p => p.playerId === closerPlayerId);
             } else if (!winner) {
-                // If the winner logic is still inconclusive, default to the one with the highest phase.
                 winner = potentialWinners.sort((a, b) => b.currentPhase - a.currentPhase)[0];
             }
         }
     }
 
+    const currentPlayerIndex = game.players.findIndex(p => p.id === game.currentPlayerTurnId);
+    const nextPlayerIndex = (currentPlayerIndex + 1) % game.players.length;
+    const nextPlayerTurnId = game.players[nextPlayerIndex].id;
+
     const updatedGame: Game = {
         ...game,
         playerStates: newPlayerStates,
         currentRound: game.currentRound + 1,
+        currentPlayerTurnId: nextPlayerTurnId,
         status: winner ? 'finished' : 'ongoing',
         winner,
         roundHistory: [...game.roundHistory, newRoundHistory],
@@ -223,7 +224,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         <Card className="text-center p-6">
             <CardTitle className="text-2xl font-headline">Resultados de la Ronda {game.currentRound - 1}</CardTitle>
             <CardDescription className="mb-4">¡Ronda completada! Revisa la tabla de posiciones.</CardDescription>
-            <Leaderboard playerStates={sortedPlayerStates} gameMode={game.gameMode} />
+            <Leaderboard playerStates={sortedPlayerStates} gameMode={game.gameMode} currentPlayerTurnId={game.currentPlayerTurnId}/>
             <Button size="lg" onClick={handleStartNextRound} className="mt-6">
                 <Play className="mr-2 h-5 w-5" />
                 Iniciar Ronda {game.currentRound}
@@ -246,7 +247,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         </div>
       )}
 
-      {isRoundOver ? null : <Leaderboard playerStates={sortedPlayerStates} gameMode={game.gameMode} />}
+      {isRoundOver ? null : <Leaderboard playerStates={sortedPlayerStates} gameMode={game.gameMode} currentPlayerTurnId={game.currentPlayerTurnId}/>}
     </div>
   );
 }

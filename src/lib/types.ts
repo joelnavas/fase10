@@ -31,6 +31,7 @@ export type Game = {
     advancements: { playerId: string; order: number }[];
   }[];
   currentRound: number;
+  currentPlayerTurnId: string;
   status: 'setup' | 'ongoing' | 'finished';
   winner?: PlayerState;
   createdAt: string;
