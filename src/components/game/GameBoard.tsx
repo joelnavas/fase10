@@ -10,7 +10,7 @@ import Leaderboard from './Leaderboard';
 import PlayerCard from './PlayerCard';
 import WinnerDialog from './WinnerDialog';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, BrainCircuit, Play } from 'lucide-react';
+import { ArrowLeft, BrainCircuit, Play, Check } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import Link from 'next/link';
 import { runFlow } from '@genkit-ai/next/client';
@@ -25,14 +25,13 @@ export type RoundState = {
 
 export default function GameBoard({ gameId }: { gameId: string }) {
   const router = useRouter();
-  const { getGameById, updateGame, games: allGames } = useGameStore();
+  const { getGameById, updateGame, isStoreInitialized } = useGameStore();
   const [game, setGame] = useState<Game | null>(null);
   const [roundState, setRoundState] = useState<RoundState>({});
   const [advancementOrder, setAdvancementOrder] = useState<string[]>([]);
   const { toast } = useToast();
   const [aiSuggestion, setAiSuggestion] = useState<string | null>(null);
   const [isAiLoading, setIsAiLoading] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
   const [isRoundOver, setIsRoundOver] = useState(false);
 
   const initializeRoundState = useCallback((currentGame: Game) => {
@@ -47,7 +46,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
   }, []);
   
   useEffect(() => {
-    if (allGames.length > 0) {
+    if (isStoreInitialized) {
       const loadedGame = getGameById(gameId);
       if (loadedGame) {
         setGame(loadedGame);
@@ -57,9 +56,8 @@ export default function GameBoard({ gameId }: { gameId: string }) {
       } else {
         router.push('/');
       }
-      setIsLoading(false);
     }
-  }, [gameId, getGameById, router, allGames, initializeRoundState]);
+  }, [gameId, getGameById, router, isStoreInitialized, initializeRoundState]);
 
   const handlePlayerChange = (playerId: string, score: number, advanced: boolean) => {
     setRoundState(prev => {
@@ -128,7 +126,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         }
     }
 
-    const updatedGame: Game = {
+    const updatedGameData: Game = {
         ...game,
         playerStates: newPlayerStates,
         currentRound: game.currentRound + 1,
@@ -137,8 +135,8 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         roundHistory: [...game.roundHistory, newRoundHistory],
     };
 
-    updateGame(updatedGame);
-    setGame(updatedGame);
+    updateGame(updatedGameData);
+    setGame(updatedGameData);
 
     if (!winner) {
       setIsRoundOver(true);
@@ -192,7 +190,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     });
   }, [game]);
   
-  if (isLoading) {
+  if (!isStoreInitialized || !game) {
     return (
         <div className="flex flex-col items-center justify-center h-full text-center">
             <h2 className="text-2xl font-semibold">Cargando Partida...</h2>
@@ -201,18 +199,6 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     );
   }
   
-  if (!game) {
-    return (
-        <div className="flex flex-col items-center justify-center h-full text-center">
-            <h2 className="text-2xl font-semibold">Partida no encontrada</h2>
-            <p className="text-muted-foreground mt-2">No se pudo encontrar la partida. Puede que haya sido eliminada.</p>
-            <Button asChild variant="outline" className="mt-4">
-                <Link href="/"><ArrowLeft className="mr-2 h-4 w-4" />Volver al Inicio</Link>
-            </Button>
-        </div>
-    );
-  }
-
   if (game.status === 'finished' && game.winner) {
     return <WinnerDialog winner={game.winner} gameMode={game.gameMode} />;
   }
@@ -267,7 +253,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
             </div>
             <div className="flex justify-center">
                 <Button onClick={handleEndRound} disabled={!canEndRound} size="lg" className="bg-accent hover:bg-accent/90 text-accent-foreground">
-                    <CheckCircle className="mr-2 h-5 w-5" />
+                    <Check className="mr-2 h-5 w-5" />
                     Finalizar Ronda
                 </Button>
             </div>
