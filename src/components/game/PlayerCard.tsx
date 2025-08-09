@@ -6,41 +6,43 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
-import { BrainCircuit, CheckCircle, Loader2 } from 'lucide-react';
+import { BrainCircuit, Loader2 } from 'lucide-react';
 import { Badge } from '../ui/badge';
+import type { RoundState } from './GameBoard';
+
 
 type PlayerCardProps = {
   player: PlayerState;
   gameMode: GameMode;
-  roundState: { score: number; advanced: boolean };
+  roundState: RoundState[string];
   onChange: (score: number, advanced: boolean) => void;
-  onCloseRound: () => void;
   onGetSuggestion?: () => void;
   isAiLoading?: boolean;
 };
 
-export default function PlayerCard({ player, gameMode, roundState, onChange, onCloseRound, onGetSuggestion, isAiLoading }: PlayerCardProps) {
-  const [localScore, setLocalScore] = useState<number | string>('');
+export default function PlayerCard({ player, gameMode, roundState, onChange, onGetSuggestion, isAiLoading }: PlayerCardProps) {
+  const [localScore, setLocalScore] = useState<string>('0');
 
   useEffect(() => {
-    // Reset local score when round changes (indicated by roundState being reset)
-    if (roundState.score === 0 && roundState.advanced === false) {
-      setLocalScore('');
+    // When round state is reset from parent, reset local score
+    if (roundState && roundState.score === 0) {
+      setLocalScore('0');
     }
   }, [roundState]);
-  
-  const canCloseRound = roundState?.advanced;
 
   const handleScoreChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     setLocalScore(value);
     const newScore = parseInt(value, 10);
-    onChange(isNaN(newScore) ? 0 : newScore, roundState.advanced);
+    if (!isNaN(newScore)) {
+      onChange(newScore, roundState.advanced);
+    } else {
+      onChange(0, roundState.advanced);
+    }
   };
 
   const handleAdvancedChange = (checked: boolean) => {
-    const currentScore = typeof localScore === 'number' ? localScore : (parseInt(localScore, 10) || 0);
-    onChange(currentScore, checked);
+    onChange(roundState.score, checked);
   };
   
   const scoreInputDisabled = roundState.advanced || gameMode === 'no_points';
@@ -63,7 +65,7 @@ export default function PlayerCard({ player, gameMode, roundState, onChange, onC
             <Input
               id={`score-${player.playerId}`}
               type="number"
-              value={localScore}
+              value={scoreInputDisabled ? '' : localScore}
               onChange={handleScoreChange}
               disabled={scoreInputDisabled}
               placeholder="0"
@@ -81,7 +83,7 @@ export default function PlayerCard({ player, gameMode, roundState, onChange, onC
           />
         </div>
       </CardContent>
-      <CardFooter className="flex flex-col gap-2">
+      <CardFooter className="flex flex-col gap-2 pt-4">
         {onGetSuggestion && (
              <Button
                 variant="outline"
@@ -93,10 +95,6 @@ export default function PlayerCard({ player, gameMode, roundState, onChange, onC
                 Sugerencia IA
              </Button>
         )}
-        <Button onClick={onCloseRound} disabled={!canCloseRound} className="w-full bg-accent hover:bg-accent/90 text-accent-foreground">
-          <CheckCircle className="mr-2 h-4 w-4" />
-          Cerrar Ronda
-        </Button>
       </CardFooter>
     </Card>
   );

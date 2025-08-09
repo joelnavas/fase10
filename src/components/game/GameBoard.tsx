@@ -16,7 +16,7 @@ import Link from 'next/link';
 import { runFlow } from '@genkit-ai/next/client';
 import { suggestionFlow } from '@/ai/flows/phase-master';
 
-type RoundState = {
+export type RoundState = {
   [playerId: string]: {
     score: number;
     advanced: boolean;
@@ -35,6 +35,17 @@ export default function GameBoard({ gameId }: { gameId: string }) {
   const [isLoading, setIsLoading] = useState(true);
   const [isRoundOver, setIsRoundOver] = useState(false);
 
+  const initializeRoundState = useCallback((currentGame: Game) => {
+    const initialState: RoundState = {};
+    currentGame.playerStates.forEach(p => {
+      initialState[p.playerId] = { score: 0, advanced: false };
+    });
+    setRoundState(initialState);
+    setAdvancementOrder([]);
+    setIsRoundOver(false);
+    setAiSuggestion(null);
+  }, []);
+  
   useEffect(() => {
     if (allGames.length > 0) {
       const loadedGame = getGameById(gameId);
@@ -48,24 +59,16 @@ export default function GameBoard({ gameId }: { gameId: string }) {
       }
       setIsLoading(false);
     }
-  }, [gameId, getGameById, router, allGames]);
-  
-  const initializeRoundState = useCallback((currentGame: Game) => {
-    const initialState: RoundState = {};
-    currentGame.playerStates.forEach(p => {
-      initialState[p.playerId] = { score: 0, advanced: false };
-    });
-    setRoundState(initialState);
-    setAdvancementOrder([]);
-    setIsRoundOver(false);
-    setAiSuggestion(null);
-  }, []);
+  }, [gameId, getGameById, router, allGames, initializeRoundState]);
 
   const handlePlayerChange = (playerId: string, score: number, advanced: boolean) => {
-    setRoundState(prev => ({
-      ...prev,
-      [playerId]: { score, advanced },
-    }));
+    setRoundState(prev => {
+      const newState = {
+        ...prev,
+        [playerId]: { score, advanced },
+      };
+      return newState;
+    });
 
     if (advanced && !advancementOrder.includes(playerId)) {
       setAdvancementOrder(prev => [...prev, playerId]);
@@ -74,15 +77,21 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     }
   };
 
-  const handleEndRound = useCallback((closerId: string) => {
+  const handleEndRound = useCallback(() => {
     if (!game) return;
+
+    const closerPlayer = game.playerStates.find(p => roundState[p.playerId]?.advanced);
+    if (!closerPlayer) {
+      toast({ title: "Error", description: "Alguien debe cerrar la ronda (avanzar de fase).", variant: "destructive" });
+      return;
+    }
     
     const newPlayerStates = game.playerStates.map(player => {
         const progress = roundState[player.playerId];
         let scoreForRound = 0;
         
-        if (game.gameMode === 'points') {
-          scoreForRound = progress.advanced ? 0 : progress.score;
+        if (game.gameMode === 'points' && !progress.advanced) {
+          scoreForRound = progress.score;
         }
 
         const newTotalScore = player.totalScore + scoreForRound;
@@ -101,7 +110,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
 
     const newRoundHistory = {
         roundNumber: game.currentRound,
-        closer: { playerId: closerId, name: game.players.find(p=>p.id === closerId)?.name || '' },
+        closer: { playerId: closerPlayer.playerId, name: closerPlayer.name },
         advancements: advancementOrder.map((playerId, index) => ({ playerId, order: index + 1 })),
     };
 
@@ -110,12 +119,10 @@ export default function GameBoard({ gameId }: { gameId: string }) {
 
     if (playersCompletingPhase10.length > 0) {
         if (game.gameMode === 'points') {
-            const sortedByScore = newPlayerStates
-                .filter(p => p.currentPhase > 10)
+            const sortedByScore = [...playersCompletingPhase10]
                 .sort((a,b) => a.totalScore - b.totalScore);
             winner = sortedByScore[0];
         } else {
-            // In no_points mode, the first one to complete phase 10 wins.
             const winnerId = newRoundHistory.advancements.find(adv => newPlayerStates.find(p => p.playerId === adv.playerId && p.currentPhase > 10))?.playerId;
             winner = newPlayerStates.find(p => p.playerId === winnerId);
         }
@@ -126,7 +133,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         playerStates: newPlayerStates,
         currentRound: game.currentRound + 1,
         status: winner ? 'finished' : 'ongoing',
-        winner: winner,
+        winner: winner ? newPlayerStates.find(p => p.playerId === winner.playerId) : undefined,
         roundHistory: [...game.roundHistory, newRoundHistory],
     };
 
@@ -181,42 +188,10 @@ export default function GameBoard({ gameId }: { gameId: string }) {
       if (game.gameMode === 'points') {
         return a.totalScore - b.totalScore;
       }
-      return 0; // In no_points, order by who advanced first if phases are equal (handled by Leaderboard)
+      return 0;
     });
   }, [game]);
   
-  const sortedPlayerStatesForRoundEnd = useMemo(() => {
-    if (!game || !isRoundOver) return [];
-    
-    // We need to sort the player states as they were at the beginning of the ended round,
-    // but with the scores updated to reflect the end of the round.
-    const roundPlayerStates = game.playerStates.map(p => {
-        // Find the progress for the round that just ended
-        const lastRoundProgress = p.progress.find(prog => prog.roundNumber === game.currentRound - 1);
-        
-        // This is tricky. We need to reconstruct the total score *before* this round ended.
-        const scoreBeforeThisRound = p.totalScore - (lastRoundProgress?.score || 0);
-
-        return {
-            ...p,
-            totalScore: p.totalScore, // Show the new total score
-            currentPhase: lastRoundProgress ? lastRoundProgress.phase + (lastRoundProgress.advanced ? 1 : 0) : p.currentPhase,
-        }
-    });
-
-    return [...roundPlayerStates].sort((a, b) => {
-      if (b.currentPhase !== a.currentPhase) {
-        return b.currentPhase - a.currentPhase;
-      }
-      if (game.gameMode === 'points') {
-        return a.totalScore - b.totalScore;
-      }
-      return 0;
-    });
-
-  }, [game, isRoundOver]);
-
-
   if (isLoading) {
     return (
         <div className="flex flex-col items-center justify-center h-full text-center">
@@ -241,6 +216,8 @@ export default function GameBoard({ gameId }: { gameId: string }) {
   if (game.status === 'finished' && game.winner) {
     return <WinnerDialog winner={game.winner} gameMode={game.gameMode} />;
   }
+  
+  const canEndRound = Object.values(roundState).some(s => s.advanced);
 
   return (
     <div className="space-y-8">
@@ -274,20 +251,27 @@ export default function GameBoard({ gameId }: { gameId: string }) {
             </Button>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {game.playerStates.map(player => (
-            <PlayerCard
-                key={player.playerId}
-                player={player}
-                gameMode={game.gameMode}
-                roundState={roundState[player.playerId]}
-                onChange={(score, advanced) => handlePlayerChange(player.playerId, score, advanced)}
-                onCloseRound={() => handleEndRound(player.playerId)}
-                onGetSuggestion={game.gameMode === 'points' ? () => handleGetSuggestion(player.playerId) : undefined}
-                isAiLoading={isAiLoading}
-            />
-            ))}
-        </div>
+        <>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {game.playerStates.map(player => (
+                <PlayerCard
+                    key={player.playerId}
+                    player={player}
+                    gameMode={game.gameMode}
+                    roundState={roundState[player.playerId]}
+                    onChange={(score, advanced) => handlePlayerChange(player.playerId, score, advanced)}
+                    onGetSuggestion={game.gameMode === 'points' ? () => handleGetSuggestion(player.playerId) : undefined}
+                    isAiLoading={isAiLoading}
+                />
+                ))}
+            </div>
+            <div className="flex justify-center">
+                <Button onClick={handleEndRound} disabled={!canEndRound} size="lg" className="bg-accent hover:bg-accent/90 text-accent-foreground">
+                    <CheckCircle className="mr-2 h-5 w-5" />
+                    Finalizar Ronda
+                </Button>
+            </div>
+        </>
       )}
 
       {isRoundOver ? null : <Leaderboard playerStates={sortedPlayerStates} gameMode={game.gameMode} />}
