@@ -8,6 +8,7 @@ import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { BrainCircuit, CheckCircle, Loader2 } from 'lucide-react';
 import { Badge } from '../ui/badge';
+import { useState, useEffect } from 'react';
 
 type PlayerCardProps = {
   player: PlayerState;
@@ -21,17 +22,26 @@ type PlayerCardProps = {
 
 export default function PlayerCard({ player, gameMode, roundState, onChange, onCloseRound, onGetSuggestion, isAiLoading }: PlayerCardProps) {
   const canCloseRound = roundState.advanced;
+  const [localScore, setLocalScore] = useState<string | number>(roundState.score);
+
+  useEffect(() => {
+    // When the round state resets externally (e.g., new round), update local state
+    setLocalScore(roundState.score);
+  }, [roundState.score]);
+
 
   const handleScoreChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    // Si el campo está vacío, lo tratamos como 0, si no, usamos el valor numérico
-    const newScore = e.target.value === '' ? 0 : parseInt(e.target.value, 10);
-    // Aseguramos que el valor no sea NaN (Not-a-Number)
+    const value = e.target.value;
+    setLocalScore(value); // Keep local state as string to allow empty input
+    const newScore = parseInt(value, 10);
+    // Update parent state only if it's a valid number, otherwise send 0
     onChange(isNaN(newScore) ? 0 : newScore, roundState.advanced);
   };
 
   const handleAdvancedChange = (checked: boolean) => {
-    // Si un jugador avanza de fase, sus puntos para la ronda son 0
-    onChange(checked ? 0 : roundState.score, checked);
+    const newScore = checked ? roundState.score : (localScore === '' ? 0 : Number(localScore));
+    setLocalScore(checked ? '' : newScore);
+    onChange(checked ? 0 : newScore, checked);
   };
 
   return (
@@ -52,7 +62,7 @@ export default function PlayerCard({ player, gameMode, roundState, onChange, onC
             <Input
               id={`score-${player.playerId}`}
               type="number"
-              value={roundState.advanced ? '' : roundState.score}
+              value={roundState.advanced ? '' : localScore}
               onChange={handleScoreChange}
               disabled={roundState.advanced}
               placeholder="0"
