@@ -1,8 +1,9 @@
+'use server';
+
 import {ai} from '@/ai/genkit';
-import {defineFlow} from 'genkit/flow';
 import {z} from 'zod';
 
-export const suggestionFlow = defineFlow(
+export const suggestionFlow = ai.defineFlow(
   {
     name: 'suggestionFlow',
     inputSchema: z.object({
@@ -14,9 +15,6 @@ export const suggestionFlow = defineFlow(
       })),
     }),
     outputSchema: z.string(),
-    authPolicy: (auth, input) => {
-        // Allow all client-side requests.
-    }
   },
   async (input) => {
     const { playerPhase, playerScore, otherPlayers } = input;

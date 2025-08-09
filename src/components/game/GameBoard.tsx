@@ -13,7 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 import { AlertCircle, ArrowLeft, BrainCircuit } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import Link from 'next/link';
-import { flow } from '@genkit-ai/next/client';
+import { runFlow } from '@genkit-ai/next/client';
 import { suggestionFlow } from '@/ai/flows/phase-master';
 
 type RoundState = {
@@ -157,7 +157,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
             .filter(p => p.playerId !== playerId)
             .map(p => ({ phase: p.currentPhase, score: p.totalScore }));
 
-        const result = await flow(suggestionFlow, {
+        const result = await runFlow(suggestionFlow, {
             playerPhase: player.currentPhase,
             playerScore: player.totalScore,
             otherPlayers,
