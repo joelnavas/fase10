@@ -4,6 +4,7 @@ import { useGameStore } from "@/hooks/useGameStore";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import { Badge } from "../ui/badge";
 import { Crown, Gamepad2 } from "lucide-react";
+import ClientOnlyDate from "../shared/ClientOnlyDate";
 
 export default function HistoryList() {
     const { games } = useGameStore();
@@ -28,7 +29,7 @@ export default function HistoryList() {
                 <Card key={game.id}>
                     <CardHeader>
                         <CardTitle className="flex items-center justify-between">
-                            <span>Partida del {new Date(game.createdAt).toLocaleDateString()}</span>
+                            <span>Partida del <ClientOnlyDate dateString={game.createdAt} format="date" /></span>
                             <Badge variant={game.gameMode === 'points' ? 'default' : 'secondary'}>
                                 {game.gameMode === 'points' ? 'Con Puntos' : 'Sin Puntos'}
                             </Badge>
