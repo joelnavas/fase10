@@ -242,6 +242,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
                 onEndRound={() => handleEndRound(player.playerId)}
                 onGetSuggestion={() => handleGetSuggestion(player.playerId)}
                 isAiLoading={isAiLoading}
+                isCurrentTurn={player.playerId === game.currentPlayerTurnId}
             />
             ))}
         </div>

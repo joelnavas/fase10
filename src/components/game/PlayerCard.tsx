@@ -19,9 +19,10 @@ type PlayerCardProps = {
   onEndRound: () => void;
   onGetSuggestion?: () => void;
   isAiLoading?: boolean;
+  isCurrentTurn?: boolean;
 };
 
-export default function PlayerCard({ player, gameMode, roundState, onChange, onEndRound, onGetSuggestion, isAiLoading }: PlayerCardProps) {
+export default function PlayerCard({ player, gameMode, roundState, onChange, onEndRound, onGetSuggestion, isAiLoading, isCurrentTurn }: PlayerCardProps) {
   const [localScore, setLocalScore] = useState(roundState?.score ?? 0);
 
   useEffect(() => {
@@ -45,11 +46,14 @@ export default function PlayerCard({ player, gameMode, roundState, onChange, onE
   const scoreInputDisabled = roundState.advanced;
 
   return (
-    <Card className="flex flex-col">
+    <Card className={`flex flex-col ${isCurrentTurn ? 'border-primary ring-2 ring-primary' : ''}`}>
       <CardHeader>
         <CardTitle className="flex items-center justify-between">
           {player.name}
-          <Badge variant="secondary">Fase {player.currentPhase}</Badge>
+          <div className="flex items-center gap-2">
+            {isCurrentTurn && <Badge variant="outline" className="text-primary border-primary">Turno</Badge>}
+            <Badge variant="secondary">Fase {player.currentPhase}</Badge>
+          </div>
         </CardTitle>
         <CardDescription>
           Puntaje Total: {player.totalScore}
@@ -89,7 +93,7 @@ export default function PlayerCard({ player, gameMode, roundState, onChange, onE
             <Check className="mr-2 h-4 w-4" />
             Cerrar Ronda
         </Button>
-        {onGetSuggestion && (
+        {onGetSuggestion && gameMode === 'points' && (
              <Button
                 variant="outline"
                 className="w-full"
