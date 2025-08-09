@@ -10,7 +10,7 @@ import Leaderboard from './Leaderboard';
 import PlayerCard from './PlayerCard';
 import WinnerDialog from './WinnerDialog';
 import { useToast } from '@/hooks/use-toast';
-import { BrainCircuit, Play, Check } from 'lucide-react';
+import { BrainCircuit, Play, Loader2 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { runFlow } from '@genkit-ai/next/client';
 import { suggestionFlow } from '@/ai/flows/phase-master';
@@ -70,7 +70,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         const progress = roundState[player.playerId];
         const newTotalScore = player.totalScore + (progress.advanced ? 0 : progress.score);
         const newPhase = player.currentPhase + (progress.advanced ? 1 : 0);
-
+        
         return {
             ...player,
             currentPhase: newPhase,
@@ -84,7 +84,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
 
     const advancements = Object.entries(roundState)
         .filter(([, state]) => state.advanced)
-        .map(([playerId]) => ({ playerId, order: 0 })); // Order is not crucial if we have the closer
+        .map(([playerId]) => ({ playerId, order: 0 }));
     
     const newRoundHistory = {
         roundNumber: game.currentRound,
@@ -247,7 +247,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         </div>
       )}
 
-      {isRoundOver ? null : <Leaderboard playerStates={sortedPlayerStates} gameMode={game.gameMode} currentPlayerTurnId={game.currentPlayerTurnId}/>}
+      <Leaderboard playerStates={sortedPlayerStates} gameMode={game.gameMode} currentPlayerTurnId={game.currentPlayerTurnId}/>
     </div>
   );
 }
