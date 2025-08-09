@@ -8,42 +8,51 @@ import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { BrainCircuit, Loader2, Check } from 'lucide-react';
 import { Badge } from '../ui/badge';
-import type { RoundState } from './GameBoard';
-
+import type { RoundInputs } from './GameBoard';
 
 type PlayerCardProps = {
   player: PlayerState;
   gameMode: GameMode;
-  roundState: RoundState[string];
-  onChange: (score: number, advanced: boolean) => void;
+  roundInputs: RoundInputs[string];
+  onChange: (playerId: string, score: number | string, advanced: boolean) => void;
   onEndRound: () => void;
   onGetSuggestion?: () => void;
   isAiLoading?: boolean;
   isCurrentTurn?: boolean;
 };
 
-export default function PlayerCard({ player, gameMode, roundState, onChange, onEndRound, onGetSuggestion, isAiLoading, isCurrentTurn }: PlayerCardProps) {
-  const [localScore, setLocalScore] = useState(roundState?.score ?? 0);
+export default function PlayerCard({ player, gameMode, roundInputs, onChange, onEndRound, onGetSuggestion, isAiLoading, isCurrentTurn }: PlayerCardProps) {
+  const [score, setScore] = useState<number | string>('');
+  const [advanced, setAdvanced] = useState(false);
 
   useEffect(() => {
-    // When round state is reset from parent, reset local score
-    setLocalScore(roundState.score);
-  }, [roundState.score]);
+    // Initialize state from props, but only on the client
+    if (roundInputs) {
+      setScore(roundInputs.score);
+      setAdvanced(roundInputs.advanced);
+    }
+  }, [roundInputs]);
 
   const handleScoreChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
-    const newScore = value === '' ? 0 : parseInt(value, 10);
-    const scoreToSet = isNaN(newScore) ? 0 : newScore;
-    
-    setLocalScore(scoreToSet);
-    onChange(scoreToSet, roundState.advanced);
+    setScore(value);
+    onChange(player.playerId, value, advanced);
   };
 
   const handleAdvancedChange = (checked: boolean) => {
-    onChange(localScore, checked);
+    setAdvanced(checked);
+    const newScore = checked ? 0 : score;
+    if (checked) {
+      setScore(0);
+    }
+    onChange(player.playerId, newScore, checked);
   };
-  
-  const scoreInputDisabled = roundState.advanced;
+
+  if (!roundInputs) {
+    return null; 
+  }
+
+  const scoreInputDisabled = advanced;
 
   return (
     <Card className={`flex flex-col ${isCurrentTurn ? 'border-destructive ring-2 ring-destructive' : ''}`}>
@@ -66,7 +75,7 @@ export default function PlayerCard({ player, gameMode, roundState, onChange, onE
             <Input
               id={`score-${player.playerId}`}
               type="number"
-              value={localScore}
+              value={score}
               onChange={handleScoreChange}
               disabled={scoreInputDisabled}
               placeholder="0"
@@ -79,7 +88,7 @@ export default function PlayerCard({ player, gameMode, roundState, onChange, onE
           </Label>
           <Switch
             id={`advanced-${player.playerId}`}
-            checked={roundState.advanced}
+            checked={advanced}
             onCheckedChange={handleAdvancedChange}
           />
         </div>
@@ -87,7 +96,7 @@ export default function PlayerCard({ player, gameMode, roundState, onChange, onE
       <CardFooter className="flex flex-col gap-2 pt-4">
         <Button
             onClick={onEndRound}
-            disabled={!roundState.advanced}
+            disabled={!advanced}
             className="w-full"
         >
             <Check className="mr-2 h-4 w-4" />

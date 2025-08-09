@@ -1,23 +1,23 @@
 'use client';
 
-import { useEffect, useState, useMemo, useCallback } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useGameStore } from '@/hooks/useGameStore';
-import type { Game, Player, PlayerState } from '@/lib/types';
+import type { Game, PlayerState } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import Leaderboard from './Leaderboard';
 import PlayerCard from './PlayerCard';
 import WinnerDialog from './WinnerDialog';
 import { useToast } from '@/hooks/use-toast';
-import { BrainCircuit, Play, Loader2, Check } from 'lucide-react';
+import { BrainCircuit, Play, Check } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { runFlow } from '@genkit-ai/next/client';
 import { suggestionFlow } from '@/ai/flows/phase-master';
 
 export type RoundInputs = {
   [playerId: string]: {
-    score: number | string; // Allow string for empty input
+    score: number | string;
     advanced: boolean;
   };
 };
@@ -41,7 +41,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     setIsRoundOver(false);
     setAiSuggestion(null);
   }, []);
-  
+
   useEffect(() => {
     if (isStoreInitialized) {
       const loadedGame = getGameById(gameId);
@@ -55,72 +55,72 @@ export default function GameBoard({ gameId }: { gameId: string }) {
       }
     }
   }, [gameId, getGameById, router, isStoreInitialized, initializeRoundState]);
-  
+
   const handlePlayerInputChange = (playerId: string, score: number | string, advanced: boolean) => {
-      setRoundInputs(prev => ({
-          ...prev,
-          [playerId]: { score, advanced },
-      }));
+    setRoundInputs(prev => ({
+        ...prev,
+        [playerId]: { score, advanced },
+    }));
   };
-  
+
   const handleEndRound = useCallback((closerPlayerId: string) => {
     if (!game) return;
 
     const newPlayerStates = game.playerStates.map(player => {
-        const progress = roundInputs[player.playerId];
-        const roundScore = Number(progress.score) || 0;
-        
-        const newTotalScore = player.totalScore + (progress.advanced ? 0 : roundScore);
-        const newPhase = player.currentPhase + (progress.advanced ? 1 : 0);
-        
-        return {
-            ...player,
-            currentPhase: newPhase,
-            totalScore: newTotalScore,
-            progress: [
-                ...player.progress,
-                { roundNumber: game.currentRound, phase: player.currentPhase, score: roundScore, advanced: progress.advanced }
-            ]
-        };
+      const progress = roundInputs[player.playerId];
+      const roundScore = Number(progress.score) || 0;
+      
+      const newTotalScore = player.totalScore + roundScore;
+      const newPhase = player.currentPhase + (progress.advanced ? 1 : 0);
+      
+      return {
+        ...player,
+        currentPhase: newPhase,
+        totalScore: newTotalScore,
+        progress: [
+          ...player.progress,
+          { roundNumber: game.currentRound, phase: player.currentPhase, score: roundScore, advanced: progress.advanced }
+        ]
+      };
     });
 
     const advancements = Object.entries(roundInputs)
         .filter(([, state]) => state.advanced)
         .map(([playerId]) => ({ playerId, order: 0 }));
-    
+
     const newRoundHistory = {
-        roundNumber: game.currentRound,
-        closer: {
-            playerId: closerPlayerId,
-            name: game.players.find(p => p.id === closerPlayerId)?.name ?? ''
-        },
-        advancements,
+      roundNumber: game.currentRound,
+      closer: {
+        playerId: closerPlayerId,
+        name: game.players.find(p => p.id === closerPlayerId)?.name ?? ''
+      },
+      advancements,
     };
 
     let winner: PlayerState | undefined = undefined;
     const playersCompletingPhase10 = newPlayerStates.filter(p => p.currentPhase > 10);
 
     if (playersCompletingPhase10.length > 0) {
-        const potentialWinners = newPlayerStates.filter(p => p.currentPhase > 10);
-        if (game.gameMode === 'points') {
-            winner = potentialWinners.sort((a, b) => a.totalScore - b.totalScore)[0];
-        } else {
-            const finalRoundAdvancers = Object.entries(roundInputs)
-                .filter(([, state]) => state.advanced)
-                .map(([playerId]) => playerId);
+      const potentialWinners = newPlayerStates.filter(p => p.currentPhase > 10);
+      if (game.gameMode === 'points') {
+        winner = potentialWinners.sort((a, b) => a.totalScore - b.totalScore)[0];
+      } else {
+        const finalRoundAdvancers = Object.entries(roundInputs)
+          .filter(([, state]) => state.advanced)
+          .map(([playerId]) => playerId);
 
-            const winnerId = finalRoundAdvancers.find(advancerId =>
-                potentialWinners.some(p => p.playerId === advancerId)
-            );
+        const winnerId = finalRoundAdvancers.find(advancerId =>
+          potentialWinners.some(p => p.playerId === advancerId)
+        );
 
-            winner = newPlayerStates.find(p => p.playerId === winnerId);
-            
-            if (!winner && potentialWinners.some(p => p.playerId === closerPlayerId)) {
-                winner = newPlayerStates.find(p => p.playerId === closerPlayerId);
-            } else if (!winner) {
-                winner = potentialWinners.sort((a, b) => b.currentPhase - a.currentPhase)[0];
-            }
+        winner = newPlayerStates.find(p => p.playerId === winnerId);
+        
+        if (!winner && potentialWinners.some(p => p.playerId === closerPlayerId)) {
+          winner = newPlayerStates.find(p => p.playerId === closerPlayerId);
+        } else if (!winner) {
+          winner = potentialWinners.sort((a, b) => b.currentPhase - a.currentPhase)[0];
         }
+      }
     }
 
     const currentPlayerIndex = game.players.findIndex(p => p.id === game.currentPlayerTurnId);
@@ -141,16 +141,16 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     setGame(updatedGame);
 
     if (!winner) {
-        setIsRoundOver(true);
-        toast({ title: `Ronda ${game.currentRound} Finalizada`, description: `Revisa los puntajes y continúa a la siguiente ronda.` });
+      setIsRoundOver(true);
+      toast({ title: `Ronda ${game.currentRound} Finalizada`, description: `Revisa los puntajes y continúa a la siguiente ronda.` });
     }
   }, [game, roundInputs, updateGame, toast]);
-  
+
   const handleStartNextRound = () => {
     if (!game) return;
     initializeRoundState(game);
   };
-
+  
   const handleGetSuggestion = async (playerId: string) => {
     if (!game) return;
     const player = game.playerStates.find(p => p.playerId === playerId);
@@ -177,7 +177,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         setIsAiLoading(false);
     }
   };
-  
+
   if (!isStoreInitialized || !game) {
     return (
         <div className="flex flex-col items-center justify-center h-full text-center">
@@ -216,7 +216,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         <Card className="text-center p-6">
             <CardTitle className="text-2xl font-headline">Resultados de la Ronda {game.currentRound - 1}</CardTitle>
             <CardDescription className="mb-4">¡Ronda completada! Revisa la tabla de posiciones.</CardDescription>
-            <Leaderboard playerStates={game.playerStates} gameMode={game.gameMode} currentPlayerTurnId={game.currentPlayerTurnId}/>
+            <Leaderboard playerStates={game.playerStates} players={game.players} gameMode={game.gameMode} currentPlayerTurnId={game.currentPlayerTurnId}/>
             <Button size="lg" onClick={handleStartNextRound} className="mt-6">
                 <Play className="mr-2 h-5 w-5" />
                 Iniciar Ronda {game.currentRound}
@@ -224,23 +224,27 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         </Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {game.playerStates.map(player => (
-            <PlayerCard
-                key={player.playerId}
-                player={player}
-                gameMode={game.gameMode}
-                roundInputs={roundInputs[player.playerId]}
-                onChange={handlePlayerInputChange}
-                onEndRound={() => handleEndRound(player.playerId)}
-                onGetSuggestion={() => handleGetSuggestion(player.playerId)}
-                isAiLoading={isAiLoading}
-                isCurrentTurn={player.playerId === game.currentPlayerTurnId}
-            />
-            ))}
+            {game.players.map(p => {
+                const playerState = game.playerStates.find(ps => ps.playerId === p.id);
+                if (!playerState) return null;
+                return (
+                    <PlayerCard
+                        key={playerState.playerId}
+                        player={playerState}
+                        gameMode={game.gameMode}
+                        roundInputs={roundInputs[playerState.playerId]}
+                        onChange={(score, advanced) => handlePlayerInputChange(playerState.playerId, score, advanced)}
+                        onEndRound={() => handleEndRound(playerState.playerId)}
+                        onGetSuggestion={() => handleGetSuggestion(playerState.playerId)}
+                        isAiLoading={isAiLoading}
+                        isCurrentTurn={playerState.playerId === game.currentPlayerTurnId}
+                    />
+                )
+            })}
         </div>
       )}
 
-      <Leaderboard playerStates={game.playerStates} gameMode={game.gameMode} currentPlayerTurnId={game.currentPlayerTurnId}/>
+      {!isRoundOver && <Leaderboard playerStates={game.playerStates} players={game.players} gameMode={game.gameMode} currentPlayerTurnId={game.currentPlayerTurnId}/>}
     </div>
   );
 }
