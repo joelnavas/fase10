@@ -23,12 +23,15 @@ export default function PlayerCard({ player, gameMode, roundState, onChange, onC
   const canCloseRound = roundState.advanced;
 
   const handleScoreChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newScore = parseInt(e.target.value, 10) || 0;
-    onChange(newScore, roundState.advanced);
+    // Si el campo está vacío, lo tratamos como 0, si no, usamos el valor numérico
+    const newScore = e.target.value === '' ? 0 : parseInt(e.target.value, 10);
+    // Aseguramos que el valor no sea NaN (Not-a-Number)
+    onChange(isNaN(newScore) ? 0 : newScore, roundState.advanced);
   };
 
   const handleAdvancedChange = (checked: boolean) => {
-    onChange(roundState.score, checked);
+    // Si un jugador avanza de fase, sus puntos para la ronda son 0
+    onChange(checked ? 0 : roundState.score, checked);
   };
 
   return (
@@ -49,7 +52,7 @@ export default function PlayerCard({ player, gameMode, roundState, onChange, onC
             <Input
               id={`score-${player.playerId}`}
               type="number"
-              value={roundState.score}
+              value={roundState.advanced ? '' : roundState.score}
               onChange={handleScoreChange}
               disabled={roundState.advanced}
               placeholder="0"
