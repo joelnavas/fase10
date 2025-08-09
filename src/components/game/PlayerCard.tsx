@@ -20,15 +20,15 @@ type PlayerCardProps = {
 };
 
 export default function PlayerCard({ player, gameMode, roundState, onChange, onCloseRound, onGetSuggestion, isAiLoading }: PlayerCardProps) {
-  const canCloseRound = roundState.advanced;
+  const canCloseRound = roundState?.advanced;
 
   const handleScoreChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newScore = parseInt(e.target.value, 10);
-    onChange(isNaN(newScore) ? 0 : newScore, roundState.advanced);
+    onChange(isNaN(newScore) ? 0 : newScore, roundState?.advanced);
   };
 
   const handleAdvancedChange = (checked: boolean) => {
-    onChange(roundState.score, checked);
+    onChange(roundState?.score, checked);
   };
 
   return (
@@ -49,9 +49,9 @@ export default function PlayerCard({ player, gameMode, roundState, onChange, onC
             <Input
               id={`score-${player.playerId}`}
               type="number"
-              value={roundState.score}
+              value={roundState?.score === 0 ? '' : roundState?.score}
               onChange={handleScoreChange}
-              disabled={roundState.advanced}
+              disabled={roundState?.advanced}
               placeholder="0"
             />
           </div>
@@ -62,7 +62,7 @@ export default function PlayerCard({ player, gameMode, roundState, onChange, onC
           </Label>
           <Switch
             id={`advanced-${player.playerId}`}
-            checked={roundState.advanced}
+            checked={roundState?.advanced}
             onCheckedChange={handleAdvancedChange}
           />
         </div>

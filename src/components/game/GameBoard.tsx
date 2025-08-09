@@ -79,8 +79,8 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     
     const newPlayerStates = game.playerStates.map(player => {
         const progress = roundState[player.playerId];
-        
         let scoreForRound = 0;
+        
         if (game.gameMode === 'points') {
             // Only players who did NOT advance accumulate points.
             scoreForRound = progress.advanced ? 0 : progress.score;
@@ -95,7 +95,6 @@ export default function GameBoard({ gameId }: { gameId: string }) {
             totalScore: newTotalScore,
             progress: [
                 ...player.progress,
-                // We record the points in hand, even if they don't count towards the total.
                 { roundNumber: game.currentRound, phase: player.currentPhase, score: progress.score, advanced: progress.advanced }
             ]
         };
