@@ -77,72 +77,67 @@ export default function GameBoard({ gameId }: { gameId: string }) {
 
   const handleEndRound = useCallback(() => {
     if (!game) return;
-
-    const closerPlayer = game.playerStates.find(p => roundState[p.playerId]?.advanced);
-    if (!closerPlayer) {
+  
+    const closerPlayerId = advancementOrder[0];
+    if (!closerPlayerId) {
       toast({ title: "Error", description: "Alguien debe cerrar la ronda (avanzar de fase).", variant: "destructive" });
       return;
     }
-    
+  
     const newPlayerStates = game.playerStates.map(player => {
-        const progress = roundState[player.playerId];
-        let scoreForRound = 0;
-        
-        if (game.gameMode === 'points' && !progress.advanced) {
-          scoreForRound = progress.score;
-        }
-
-        const newTotalScore = player.totalScore + scoreForRound;
-        const newPhase = player.currentPhase + (progress.advanced ? 1 : 0);
-
-        return {
-            ...player,
-            currentPhase: newPhase,
-            totalScore: newTotalScore,
-            progress: [
-                ...player.progress,
-                { roundNumber: game.currentRound, phase: player.currentPhase, score: progress.score, advanced: progress.advanced }
-            ]
-        };
+      const progress = roundState[player.playerId];
+      const newTotalScore = player.totalScore + (progress.advanced ? 0 : progress.score);
+      const newPhase = player.currentPhase + (progress.advanced ? 1 : 0);
+  
+      return {
+        ...player,
+        currentPhase: newPhase,
+        totalScore: newTotalScore,
+        progress: [
+          ...player.progress,
+          { roundNumber: game.currentRound, phase: player.currentPhase, score: progress.score, advanced: progress.advanced }
+        ]
+      };
     });
-
+  
     const newRoundHistory = {
-        roundNumber: game.currentRound,
-        closer: { playerId: closerPlayer.playerId, name: closerPlayer.name },
-        advancements: advancementOrder.map((playerId, index) => ({ playerId, order: index + 1 })),
+      roundNumber: game.currentRound,
+      closer: { 
+        playerId: closerPlayerId, 
+        name: game.players.find(p => p.id === closerPlayerId)?.name ?? '' 
+      },
+      advancements: advancementOrder.map((playerId, index) => ({ playerId, order: index + 1 })),
     };
-
+  
     let winner: PlayerState | undefined = undefined;
     const playersCompletingPhase10 = newPlayerStates.filter(p => p.currentPhase > 10);
-
+  
     if (playersCompletingPhase10.length > 0) {
-        if (game.gameMode === 'points') {
-            const sortedByScore = [...playersCompletingPhase10]
-                .sort((a,b) => a.totalScore - b.totalScore);
-            winner = sortedByScore[0];
-        } else {
-            const winnerId = newRoundHistory.advancements.find(adv => newPlayerStates.find(p => p.playerId === adv.playerId && p.currentPhase > 10))?.playerId;
-            winner = newPlayerStates.find(p => p.playerId === winnerId);
-        }
+      if (game.gameMode === 'points') {
+        const sortedByScore = [...playersCompletingPhase10].sort((a,b) => a.totalScore - b.totalScore);
+        winner = sortedByScore[0];
+      } else {
+        const winnerId = newRoundHistory.advancements.find(adv => newPlayerStates.find(p => p.playerId === adv.playerId && p.currentPhase > 10))?.playerId;
+        winner = newPlayerStates.find(p => p.playerId === winnerId);
+      }
     }
-
+  
     const updatedGameData: Game = {
-        ...game,
-        playerStates: newPlayerStates,
-        currentRound: game.currentRound + 1,
-        status: winner ? 'finished' : 'ongoing',
-        winner: winner ? newPlayerStates.find(p => p.playerId === winner.playerId) : undefined,
-        roundHistory: [...game.roundHistory, newRoundHistory],
+      ...game,
+      playerStates: newPlayerStates,
+      currentRound: game.currentRound + 1,
+      status: winner ? 'finished' : 'ongoing',
+      winner: winner,
+      roundHistory: [...game.roundHistory, newRoundHistory],
     };
-
+  
     updateGame(updatedGameData);
     setGame(updatedGameData);
-
+  
     if (!winner) {
       setIsRoundOver(true);
       toast({ title: `Ronda ${game.currentRound} Finalizada`, description: `Revisa los puntajes y continúa a la siguiente ronda.` });
     }
-
   }, [game, roundState, advancementOrder, updateGame, toast]);
   
   const handleStartNextRound = () => {
