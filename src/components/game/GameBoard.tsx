@@ -82,7 +82,6 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         let scoreForRound = 0;
         
         if (game.gameMode === 'points') {
-            // Only players who did NOT advance accumulate points.
             scoreForRound = progress.advanced ? 0 : progress.score;
         }
 
@@ -110,10 +109,16 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     const playersCompletingPhase10 = newPlayerStates.filter(p => p.currentPhase > 10);
 
     if (playersCompletingPhase10.length > 0) {
-        const sortedByScore = newPlayerStates
-          .filter(p => p.currentPhase > 10)
-          .sort((a,b) => a.totalScore - b.totalScore);
-        winner = sortedByScore[0];
+        if (game.gameMode === 'points') {
+            const sortedByScore = newPlayerStates
+                .filter(p => p.currentPhase > 10)
+                .sort((a,b) => a.totalScore - b.totalScore);
+            winner = sortedByScore[0];
+        } else {
+            // In no_points mode, the first one to complete phase 10 wins.
+            const winnerId = newRoundHistory.advancements.find(adv => newPlayerStates.find(p => p.playerId === adv.playerId && p.currentPhase > 10))?.playerId;
+            winner = newPlayerStates.find(p => p.playerId === winnerId);
+        }
     }
 
     const updatedGame: Game = {
@@ -173,7 +178,10 @@ export default function GameBoard({ gameId }: { gameId: string }) {
       if (b.currentPhase !== a.currentPhase) {
         return b.currentPhase - a.currentPhase;
       }
-      return a.totalScore - b.totalScore;
+      if (game.gameMode === 'points') {
+        return a.totalScore - b.totalScore;
+      }
+      return 0; // In no_points, order by who advanced first if phases are equal (handled by Leaderboard)
     });
   }, [game]);
 
