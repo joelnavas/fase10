@@ -5,24 +5,28 @@ import type { Game } from '@/lib/types';
 
 const STORE_KEY = 'phase-master-games';
 
+// A function to safely get data from localStorage, only on the client-side.
+const getGamesFromStorage = (): Game[] => {
+  if (typeof window === 'undefined') {
+    return [];
+  }
+  try {
+    const item = window.localStorage.getItem(STORE_KEY);
+    return item ? JSON.parse(item) : [];
+  } catch (error) {
+    console.error("Failed to load games from localStorage", error);
+    return [];
+  }
+};
+
 export function useGameStore() {
   const [games, setGames] = useState<Game[]>([]);
   const [isStoreInitialized, setIsStoreInitialized] = useState(false);
 
   useEffect(() => {
-    // Load from localStorage only once on the client
-    if (typeof window !== 'undefined') {
-      try {
-        const item = window.localStorage.getItem(STORE_KEY);
-        if (item) {
-          setGames(JSON.parse(item));
-        }
-      } catch (error) {
-        console.error("Failed to load games from localStorage", error);
-      } finally {
-        setIsStoreInitialized(true);
-      }
-    }
+    // Load from localStorage only once on the client and set the initialized flag
+    setGames(getGamesFromStorage());
+    setIsStoreInitialized(true);
   }, []);
 
   const saveGamesToStorage = useCallback((updatedGames: Game[]) => {

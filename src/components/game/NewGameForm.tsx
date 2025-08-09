@@ -13,6 +13,7 @@ import { useGameStore } from '@/hooks/useGameStore';
 import type { Game, Player, PlayerState } from '@/lib/types';
 import { PlusCircle, Trash2, Play } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useEffect, useState } from 'react';
 
 const formSchema = z.object({
   gameMode: z.enum(['points', 'no_points'], {
@@ -29,6 +30,11 @@ export default function NewGameForm() {
   const router = useRouter();
   const { addGame } = useGameStore();
   const { toast } = useToast();
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
   
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -44,6 +50,8 @@ export default function NewGameForm() {
   });
 
   const onSubmit = (data: FormValues) => {
+    if (!isClient) return;
+
     const players: Player[] = data.players.map(p => ({ id: crypto.randomUUID(), name: p.name }));
     const playerStates: PlayerState[] = players.map(p => ({
         playerId: p.id,
@@ -147,7 +155,7 @@ export default function NewGameForm() {
             </div>
           </CardContent>
           <CardFooter>
-            <Button type="submit" className="w-full" size="lg">
+            <Button type="submit" className="w-full" size="lg" disabled={!isClient}>
               <Play className="mr-2 h-5 w-5" />
               Iniciar Partida
             </Button>
