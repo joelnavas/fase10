@@ -25,23 +25,22 @@ export default function PlayerCard({ player, gameMode, roundState, onChange, onC
   const [localScore, setLocalScore] = useState<string | number>(roundState.score);
 
   useEffect(() => {
-    // When the round state resets externally (e.g., new round), update local state
     setLocalScore(roundState.score);
   }, [roundState.score]);
 
 
   const handleScoreChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
-    setLocalScore(value); // Keep local state as string to allow empty input
+    setLocalScore(value);
     const newScore = parseInt(value, 10);
-    // Update parent state only if it's a valid number, otherwise send 0
     onChange(isNaN(newScore) ? 0 : newScore, roundState.advanced);
   };
 
   const handleAdvancedChange = (checked: boolean) => {
-    const newScore = checked ? roundState.score : (localScore === '' ? 0 : Number(localScore));
-    setLocalScore(checked ? '' : newScore);
-    onChange(checked ? 0 : newScore, checked);
+    const scoreToRestore = Number(localScore) || 0;
+    // When a player advances, their score for the round is 0.
+    // When they don't, their score is what's in the input.
+    onChange(checked ? 0 : scoreToRestore, checked);
   };
 
   return (
