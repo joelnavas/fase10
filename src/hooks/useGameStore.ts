@@ -41,6 +41,11 @@ export function useGameStore() {
     const updatedGames = games.map(g => (g.id === updatedGame.id ? updatedGame : g));
     saveGamesToStorage(updatedGames);
   }, [games, saveGamesToStorage]);
+
+  const deleteGame = useCallback((id: string) => {
+    const updatedGames = games.filter(g => g.id !== id);
+    saveGamesToStorage(updatedGames);
+  }, [games, saveGamesToStorage]);
   
   const getPlayerStats = useCallback(() => {
     const finishedGames = games.filter(g => g.status === 'finished' && g.winner);
@@ -58,5 +63,5 @@ export function useGameStore() {
     return Object.values(stats).sort((a, b) => b.wins - a.wins);
   }, [games]);
 
-  return { games, addGame, getGameById, updateGame, getPlayerStats };
+  return { games, addGame, getGameById, updateGame, deleteGame, getPlayerStats };
 }
