@@ -8,7 +8,6 @@ import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { BrainCircuit, CheckCircle, Loader2 } from 'lucide-react';
 import { Badge } from '../ui/badge';
-import { useState, useEffect } from 'react';
 
 type PlayerCardProps = {
   player: PlayerState;
@@ -22,25 +21,14 @@ type PlayerCardProps = {
 
 export default function PlayerCard({ player, gameMode, roundState, onChange, onCloseRound, onGetSuggestion, isAiLoading }: PlayerCardProps) {
   const canCloseRound = roundState.advanced;
-  const [localScore, setLocalScore] = useState<string | number>(roundState.score);
-
-  useEffect(() => {
-    setLocalScore(roundState.score);
-  }, [roundState.score]);
-
 
   const handleScoreChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-    setLocalScore(value);
-    const newScore = parseInt(value, 10);
+    const newScore = parseInt(e.target.value, 10);
     onChange(isNaN(newScore) ? 0 : newScore, roundState.advanced);
   };
 
   const handleAdvancedChange = (checked: boolean) => {
-    const scoreToRestore = Number(localScore) || 0;
-    // When a player advances, their score for the round is 0.
-    // When they don't, their score is what's in the input.
-    onChange(checked ? 0 : scoreToRestore, checked);
+    onChange(roundState.score, checked);
   };
 
   return (
@@ -61,7 +49,7 @@ export default function PlayerCard({ player, gameMode, roundState, onChange, onC
             <Input
               id={`score-${player.playerId}`}
               type="number"
-              value={roundState.advanced ? '' : localScore}
+              value={roundState.score}
               onChange={handleScoreChange}
               disabled={roundState.advanced}
               placeholder="0"

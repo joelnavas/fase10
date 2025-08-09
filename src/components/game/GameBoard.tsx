@@ -77,15 +77,13 @@ export default function GameBoard({ gameId }: { gameId: string }) {
   const handleEndRound = useCallback((closerId: string) => {
     if (!game) return;
     
-    let newPlayerStates = [...game.playerStates];
-    
-    newPlayerStates = newPlayerStates.map(player => {
+    const newPlayerStates = game.playerStates.map(player => {
         const progress = roundState[player.playerId];
         
         let scoreForRound = 0;
         if (game.gameMode === 'points') {
-          // If player did not advance, add the round score.
-          scoreForRound = progress.advanced ? 0 : progress.score;
+            // Only players who did NOT advance accumulate points.
+            scoreForRound = progress.advanced ? 0 : progress.score;
         }
 
         const newTotalScore = player.totalScore + scoreForRound;
@@ -97,6 +95,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
             totalScore: newTotalScore,
             progress: [
                 ...player.progress,
+                // We record the points in hand, even if they don't count towards the total.
                 { roundNumber: game.currentRound, phase: player.currentPhase, score: progress.score, advanced: progress.advanced }
             ]
         };
@@ -112,14 +111,16 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     const playersCompletingPhase10 = newPlayerStates.filter(p => p.currentPhase > 10);
 
     if (playersCompletingPhase10.length > 0) {
-        const sortedByScore = [...newPlayerStates].sort((a,b) => a.totalScore - b.totalScore);
+        const sortedByScore = newPlayerStates
+          .filter(p => p.currentPhase > 10)
+          .sort((a,b) => a.totalScore - b.totalScore);
         winner = sortedByScore[0];
     }
 
     const updatedGame: Game = {
         ...game,
         playerStates: newPlayerStates,
-        currentRound: game.currentRound + 1, // Increment round here
+        currentRound: game.currentRound + 1,
         status: winner ? 'finished' : 'ongoing',
         winner: winner,
         roundHistory: [...game.roundHistory, newRoundHistory],
@@ -227,7 +228,8 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         <Card className="text-center p-6">
             <CardTitle className="text-2xl font-headline">Resultados de la Ronda {game.currentRound - 1}</CardTitle>
             <CardDescription className="mb-4">¡Ronda completada! Revisa la tabla de posiciones.</CardDescription>
-            <Button size="lg" onClick={handleStartNextRound}>
+            <Leaderboard playerStates={sortedPlayerStates} gameMode={game.gameMode} />
+            <Button size="lg" onClick={handleStartNextRound} className="mt-6">
                 <Play className="mr-2 h-5 w-5" />
                 Iniciar Ronda {game.currentRound}
             </Button>
@@ -249,7 +251,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         </div>
       )}
 
-      <Leaderboard playerStates={sortedPlayerStates} gameMode={game.gameMode} />
+      {isRoundOver ? null : <Leaderboard playerStates={sortedPlayerStates} gameMode={game.gameMode} />}
     </div>
   );
 }
