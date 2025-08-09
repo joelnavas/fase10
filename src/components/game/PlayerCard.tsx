@@ -21,19 +21,21 @@ type PlayerCardProps = {
 };
 
 export default function PlayerCard({ player, gameMode, roundState, onChange, onGetSuggestion, isAiLoading }: PlayerCardProps) {
-  const [localScore, setLocalScore] = useState<string>('0');
+  const [localScore, setLocalScore] = useState<number | undefined>(roundState?.score ?? 0);
 
   useEffect(() => {
     // When round state is reset from parent, reset local score
-    if (roundState && roundState.score === 0) {
-      setLocalScore('0');
+    if (roundState?.score !== localScore) {
+        setLocalScore(roundState.score);
     }
   }, [roundState]);
 
   const handleScoreChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
-    setLocalScore(value);
-    const newScore = parseInt(value, 10);
+    const newScore = value === '' ? 0 : parseInt(value, 10);
+    
+    setLocalScore(isNaN(newScore) ? 0 : newScore);
+
     if (!isNaN(newScore)) {
       onChange(newScore, roundState.advanced);
     } else {
@@ -42,10 +44,10 @@ export default function PlayerCard({ player, gameMode, roundState, onChange, onG
   };
 
   const handleAdvancedChange = (checked: boolean) => {
-    onChange(roundState.score, checked);
+    onChange(localScore ?? 0, checked);
   };
   
-  const scoreInputDisabled = roundState.advanced || gameMode === 'no_points';
+  const scoreInputDisabled = roundState.advanced;
 
   return (
     <Card className="flex flex-col">
@@ -65,7 +67,7 @@ export default function PlayerCard({ player, gameMode, roundState, onChange, onG
             <Input
               id={`score-${player.playerId}`}
               type="number"
-              value={scoreInputDisabled ? '' : localScore}
+              value={localScore?.toString() ?? '0'}
               onChange={handleScoreChange}
               disabled={scoreInputDisabled}
               placeholder="0"
