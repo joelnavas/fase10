@@ -38,7 +38,7 @@ export default function Leaderboard({ playerStates, gameMode, currentPlayerTurnI
                 <TableCell className="font-medium flex items-center gap-2">
                   {player.name}
                   {player.playerId === currentPlayerTurnId && (
-                    <Badge variant="outline" className="text-primary border-primary">Turno</Badge>
+                    <Badge variant="destructive">Turno</Badge>
                   )}
                 </TableCell>
                 <TableCell className="text-center">{player.currentPhase}</TableCell>

@@ -46,12 +46,12 @@ export default function PlayerCard({ player, gameMode, roundState, onChange, onE
   const scoreInputDisabled = roundState.advanced;
 
   return (
-    <Card className={`flex flex-col ${isCurrentTurn ? 'border-primary ring-2 ring-primary' : ''}`}>
+    <Card className={`flex flex-col ${isCurrentTurn ? 'border-destructive ring-2 ring-destructive' : ''}`}>
       <CardHeader>
         <CardTitle className="flex items-center justify-between">
           {player.name}
           <div className="flex items-center gap-2">
-            {isCurrentTurn && <Badge variant="outline" className="text-primary border-primary">Turno</Badge>}
+            {isCurrentTurn && <Badge variant="destructive">Turno</Badge>}
             <Badge variant="secondary">Fase {player.currentPhase}</Badge>
           </div>
         </CardTitle>
