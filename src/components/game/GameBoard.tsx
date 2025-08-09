@@ -10,7 +10,7 @@ import Leaderboard from './Leaderboard';
 import PlayerCard from './PlayerCard';
 import WinnerDialog from './WinnerDialog';
 import { useToast } from '@/hooks/use-toast';
-import { AlertCircle, ArrowLeft, BrainCircuit, Play } from 'lucide-react';
+import { ArrowLeft, BrainCircuit, Play } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import Link from 'next/link';
 import { runFlow } from '@genkit-ai/next/client';
@@ -82,7 +82,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         let scoreForRound = 0;
         
         if (game.gameMode === 'points') {
-            scoreForRound = progress.advanced ? 0 : progress.score;
+          scoreForRound = progress.advanced ? 0 : progress.score;
         }
 
         const newTotalScore = player.totalScore + scoreForRound;
@@ -184,6 +184,38 @@ export default function GameBoard({ gameId }: { gameId: string }) {
       return 0; // In no_points, order by who advanced first if phases are equal (handled by Leaderboard)
     });
   }, [game]);
+  
+  const sortedPlayerStatesForRoundEnd = useMemo(() => {
+    if (!game || !isRoundOver) return [];
+    
+    // We need to sort the player states as they were at the beginning of the ended round,
+    // but with the scores updated to reflect the end of the round.
+    const roundPlayerStates = game.playerStates.map(p => {
+        // Find the progress for the round that just ended
+        const lastRoundProgress = p.progress.find(prog => prog.roundNumber === game.currentRound - 1);
+        
+        // This is tricky. We need to reconstruct the total score *before* this round ended.
+        const scoreBeforeThisRound = p.totalScore - (lastRoundProgress?.score || 0);
+
+        return {
+            ...p,
+            totalScore: p.totalScore, // Show the new total score
+            currentPhase: lastRoundProgress ? lastRoundProgress.phase + (lastRoundProgress.advanced ? 1 : 0) : p.currentPhase,
+        }
+    });
+
+    return [...roundPlayerStates].sort((a, b) => {
+      if (b.currentPhase !== a.currentPhase) {
+        return b.currentPhase - a.currentPhase;
+      }
+      if (game.gameMode === 'points') {
+        return a.totalScore - b.totalScore;
+      }
+      return 0;
+    });
+
+  }, [game, isRoundOver]);
+
 
   if (isLoading) {
     return (

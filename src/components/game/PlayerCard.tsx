@@ -1,5 +1,5 @@
 'use client';
-
+import { useState, useEffect } from 'react';
 import type { PlayerState, GameMode } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -20,16 +20,30 @@ type PlayerCardProps = {
 };
 
 export default function PlayerCard({ player, gameMode, roundState, onChange, onCloseRound, onGetSuggestion, isAiLoading }: PlayerCardProps) {
+  const [localScore, setLocalScore] = useState<number | string>('');
+
+  useEffect(() => {
+    // Reset local score when round changes (indicated by roundState being reset)
+    if (roundState.score === 0 && roundState.advanced === false) {
+      setLocalScore('');
+    }
+  }, [roundState]);
+  
   const canCloseRound = roundState?.advanced;
 
   const handleScoreChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newScore = parseInt(e.target.value, 10);
-    onChange(isNaN(newScore) ? 0 : newScore, roundState?.advanced);
+    const value = e.target.value;
+    setLocalScore(value);
+    const newScore = parseInt(value, 10);
+    onChange(isNaN(newScore) ? 0 : newScore, roundState.advanced);
   };
 
   const handleAdvancedChange = (checked: boolean) => {
-    onChange(roundState?.score, checked);
+    const currentScore = typeof localScore === 'number' ? localScore : (parseInt(localScore, 10) || 0);
+    onChange(currentScore, checked);
   };
+  
+  const scoreInputDisabled = roundState.advanced || gameMode === 'no_points';
 
   return (
     <Card className="flex flex-col">
@@ -49,9 +63,9 @@ export default function PlayerCard({ player, gameMode, roundState, onChange, onC
             <Input
               id={`score-${player.playerId}`}
               type="number"
-              value={roundState?.score === 0 ? '' : roundState?.score}
+              value={localScore}
               onChange={handleScoreChange}
-              disabled={roundState?.advanced}
+              disabled={scoreInputDisabled}
               placeholder="0"
             />
           </div>
@@ -62,7 +76,7 @@ export default function PlayerCard({ player, gameMode, roundState, onChange, onC
           </Label>
           <Switch
             id={`advanced-${player.playerId}`}
-            checked={roundState?.advanced}
+            checked={roundState.advanced}
             onCheckedChange={handleAdvancedChange}
           />
         </div>
