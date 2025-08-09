@@ -176,7 +176,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     }
   };
 
-  const sortedPlayerStates = useMemo(() => {
+  const sortedPlayerStatesForLeaderboard = useMemo(() => {
     if (!game) return [];
     return [...game.playerStates].sort((a, b) => {
       if (b.currentPhase !== a.currentPhase) {
@@ -224,7 +224,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         <Card className="text-center p-6">
             <CardTitle className="text-2xl font-headline">Resultados de la Ronda {game.currentRound - 1}</CardTitle>
             <CardDescription className="mb-4">¡Ronda completada! Revisa la tabla de posiciones.</CardDescription>
-            <Leaderboard playerStates={sortedPlayerStates} gameMode={game.gameMode} currentPlayerTurnId={game.currentPlayerTurnId}/>
+            <Leaderboard playerStates={sortedPlayerStatesForLeaderboard} gameMode={game.gameMode} currentPlayerTurnId={game.currentPlayerTurnId}/>
             <Button size="lg" onClick={handleStartNextRound} className="mt-6">
                 <Play className="mr-2 h-5 w-5" />
                 Iniciar Ronda {game.currentRound}
@@ -232,7 +232,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         </Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {sortedPlayerStates.map(player => (
+            {game.playerStates.map(player => (
             <PlayerCard
                 key={player.playerId}
                 player={player}
@@ -248,7 +248,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         </div>
       )}
 
-      <Leaderboard playerStates={sortedPlayerStates} gameMode={game.gameMode} currentPlayerTurnId={game.currentPlayerTurnId}/>
+      <Leaderboard playerStates={sortedPlayerStatesForLeaderboard} gameMode={game.gameMode} currentPlayerTurnId={game.currentPlayerTurnId}/>
     </div>
   );
 }
