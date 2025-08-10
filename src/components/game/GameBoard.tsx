@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useCallback, useRef } from 'react';
@@ -15,6 +16,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { runFlow } from '@genkit-ai/next/client';
 import { suggestionFlow } from '@/ai/flows/phase-master';
 import GameStats from './GameStats';
+import WinnerBanner from './WinnerBanner';
 
 export type RoundInputs = {
   [playerId: string]: {
@@ -32,6 +34,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
   const [aiSuggestion, setAiSuggestion] = useState<string | null>(null);
   const [isAiLoading, setIsAiLoading] = useState(false);
   const [isRoundOver, setIsRoundOver] = useState(false);
+  const [showWinnerDialog, setShowWinnerDialog] = useState(false);
   const advancementOrder = useRef<string[]>([]);
 
 
@@ -43,6 +46,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     setRoundInputs(initialState);
     setIsRoundOver(false);
     setAiSuggestion(null);
+    setShowWinnerDialog(false);
     advancementOrder.current = [];
   }, []);
 
@@ -154,6 +158,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     
     if (winner) {
         finishedAt = new Date().toISOString();
+        setShowWinnerDialog(true);
     }
 
 
@@ -223,9 +228,13 @@ export default function GameBoard({ gameId }: { gameId: string }) {
   }
   
   if (game.status === 'finished' && game.winner) {
+    if (showWinnerDialog) {
+        return <WinnerDialog winner={game.winner} gameMode={game.gameMode} />;
+    }
+
     return (
       <div className="space-y-8">
-        <WinnerDialog winner={game.winner} gameMode={game.gameMode} />
+        <WinnerBanner winner={game.winner} gameMode={game.gameMode} />
         <Leaderboard 
           playerStates={game.playerStates} 
           players={game.players} 
@@ -244,7 +253,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
       <Card>
         <CardHeader>
           <CardTitle className="text-3xl font-headline">
-            {game.status === 'finished' ? 'Partida Finalizada' : `Ronda ${game.currentRound}`}
+            {`Ronda ${game.currentRound}`}
           </CardTitle>
           <CardDescription>
             Modalidad: {game.gameMode === 'points' ? 'Con Puntos' : 'Sin Puntos'}.
@@ -280,7 +289,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
                 Iniciar Ronda {game.currentRound}
             </Button>
         </Card>
-      ) : game.status === 'ongoing' ? (
+      ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {game.players.map(p => {
                 const playerState = game.playerStates.find(ps => ps.playerId === p.id);
@@ -300,7 +309,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
                 )
             })}
         </div>
-      ) : null}
+      )}
 
       <Leaderboard 
         playerStates={game.playerStates} 
