@@ -1,9 +1,9 @@
 'use client';
 
-import type { Player, PlayerState, GameMode } from '@/lib/types';
+import type { Player, PlayerState, GameMode, Game } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Trophy } from 'lucide-react';
+import { Trophy, CheckCircle2 } from 'lucide-react';
 import { Badge } from '../ui/badge';
 import { useMemo } from 'react';
 
@@ -12,9 +12,12 @@ type LeaderboardProps = {
   playerStates: PlayerState[];
   gameMode: GameMode;
   currentPlayerTurnId: string;
+  roundHistory: Game['roundHistory'];
+  gameStatus: Game['status'];
 };
 
-export default function Leaderboard({ players, playerStates, gameMode, currentPlayerTurnId }: LeaderboardProps) {
+export default function Leaderboard({ players, playerStates, gameMode, currentPlayerTurnId, roundHistory, gameStatus }: LeaderboardProps) {
+  
   const playerRanks = useMemo(() => {
     const sortedPlayers = [...playerStates].sort((a, b) => {
       if (b.currentPhase !== a.currentPhase) {
@@ -29,6 +32,17 @@ export default function Leaderboard({ players, playerStates, gameMode, currentPl
     });
     return ranks;
   }, [playerStates]);
+
+  const roundsClosedCount = useMemo(() => {
+    const counts = new Map<string, number>();
+    roundHistory.forEach(round => {
+        if(round.closer?.playerId) {
+            const currentCount = counts.get(round.closer.playerId) ?? 0;
+            counts.set(round.closer.playerId, currentCount + 1);
+        }
+    });
+    return counts;
+  }, [roundHistory]);
 
   return (
     <Card>
@@ -46,6 +60,7 @@ export default function Leaderboard({ players, playerStates, gameMode, currentPl
               <TableHead>Jugador</TableHead>
               <TableHead className="text-center">Fase</TableHead>
               {gameMode === 'points' && <TableHead className="text-right">Puntos</TableHead>}
+              <TableHead className="text-center w-[120px]">Rondas Cerradas</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -53,19 +68,24 @@ export default function Leaderboard({ players, playerStates, gameMode, currentPl
               const playerState = playerStates.find(ps => ps.playerId === player.id);
               if (!playerState) return null;
               
+              const rank = playerRanks.get(player.id) ?? 0;
+
               return (
-                <TableRow key={player.id} className={playerRanks.get(player.id) === 1 ? 'bg-primary/10' : ''}>
-                  <TableCell className="font-bold">{playerRanks.get(player.id)}</TableCell>
+                <TableRow key={player.id} className={rank === 1 ? 'bg-primary/10' : ''}>
+                  <TableCell className="font-bold">{rank}</TableCell>
                   <TableCell className="font-medium flex items-center gap-2">
                     {player.name}
-                    {player.id === currentPlayerTurnId && (
+                    {player.id === currentPlayerTurnId && gameStatus === 'ongoing' && (
                       <Badge variant="destructive">Turno</Badge>
                     )}
                   </TableCell>
-                  <TableCell className="text-center">{playerState.currentPhase}</TableCell>
+                  <TableCell className="text-center">{playerState.currentPhase > 10 ? 'Finalizó' : playerState.currentPhase}</TableCell>
                   {gameMode === 'points' && (
                     <TableCell className="text-right font-mono">{playerState.totalScore}</TableCell>
                   )}
+                  <TableCell className="text-center font-mono">
+                    {roundsClosedCount.get(player.id) || 0}
+                  </TableCell>
                 </TableRow>
               )
             })}

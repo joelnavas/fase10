@@ -14,6 +14,7 @@ import { BrainCircuit, Play, Check } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { runFlow } from '@genkit-ai/next/client';
 import { suggestionFlow } from '@/ai/flows/phase-master';
+import GameStats from './GameStats';
 
 export type RoundInputs = {
   [playerId: string]: {
@@ -216,16 +217,32 @@ export default function GameBoard({ gameId }: { gameId: string }) {
   }
   
   if (game.status === 'finished' && game.winner) {
-    return <WinnerDialog winner={game.winner} gameMode={game.gameMode} />;
+    return (
+      <div className="space-y-8">
+        <WinnerDialog winner={game.winner} gameMode={game.gameMode} />
+        <Leaderboard 
+          playerStates={game.playerStates} 
+          players={game.players} 
+          gameMode={game.gameMode} 
+          currentPlayerTurnId={game.currentPlayerTurnId}
+          roundHistory={game.roundHistory}
+          gameStatus={game.status}
+        />
+        <GameStats game={game} />
+      </div>
+    );
   }
   
   return (
     <div className="space-y-8">
       <Card>
         <CardHeader>
-          <CardTitle className="text-3xl font-headline">Ronda {game.currentRound}</CardTitle>
+          <CardTitle className="text-3xl font-headline">
+            {game.status === 'finished' ? 'Partida Finalizada' : `Ronda ${game.currentRound}`}
+          </CardTitle>
           <CardDescription>
-            Modalidad: {game.gameMode === 'points' ? 'Con Puntos' : 'Sin Puntos'}. Registra el progreso y cierra la ronda.
+            Modalidad: {game.gameMode === 'points' ? 'Con Puntos' : 'Sin Puntos'}.
+            {game.status === 'ongoing' && ' Registra el progreso y cierra la ronda.'}
           </CardDescription>
         </CardHeader>
       </Card>
@@ -244,13 +261,20 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         <Card className="text-center p-6">
             <CardTitle className="text-2xl font-headline">Resultados de la Ronda {game.currentRound - 1}</CardTitle>
             <CardDescription className="mb-4">¡Ronda completada! Revisa la tabla de posiciones.</CardDescription>
-            <Leaderboard playerStates={game.playerStates} players={game.players} gameMode={game.gameMode} currentPlayerTurnId={game.currentPlayerTurnId}/>
+            <Leaderboard 
+              playerStates={game.playerStates} 
+              players={game.players} 
+              gameMode={game.gameMode} 
+              currentPlayerTurnId={game.currentPlayerTurnId}
+              roundHistory={game.roundHistory}
+              gameStatus={game.status}
+            />
             <Button size="lg" onClick={handleStartNextRound} className="mt-6">
                 <Play className="mr-2 h-5 w-5" />
                 Iniciar Ronda {game.currentRound}
             </Button>
         </Card>
-      ) : (
+      ) : game.status === 'ongoing' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {game.players.map(p => {
                 const playerState = game.playerStates.find(ps => ps.playerId === p.id);
@@ -270,9 +294,18 @@ export default function GameBoard({ gameId }: { gameId: string }) {
                 )
             })}
         </div>
-      )}
+      ) : null}
 
-      <Leaderboard playerStates={game.playerStates} players={game.players} gameMode={game.gameMode} currentPlayerTurnId={game.currentPlayerTurnId}/>
+      <Leaderboard 
+        playerStates={game.playerStates} 
+        players={game.players} 
+        gameMode={game.gameMode} 
+        currentPlayerTurnId={game.currentPlayerTurnId}
+        roundHistory={game.roundHistory}
+        gameStatus={game.status}
+      />
+      
+      <GameStats game={game} />
     </div>
   );
 }
