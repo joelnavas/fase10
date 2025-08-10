@@ -28,20 +28,42 @@ export default function GameStats({ game }: GameStatsProps) {
                 stats[player.id][i] = 0;
             }
         }
-        
-        // Calculate stats from player progress
-        for (const playerState of game.playerStates) {
-            for (const progress of playerState.progress) {
-                const phase = progress.phase;
-                if (stats[playerState.playerId][phase] !== undefined) {
-                    stats[playerState.playerId][phase]++;
+
+        // Determine the number of rounds played
+        const roundsPlayed = game.status === 'finished' ? game.currentRound - 1 : game.currentRound;
+
+        for (let round = 1; round < roundsPlayed; round++) {
+            for (const playerState of game.playerStates) {
+                // Find the state of the player *before* this round started.
+                // The progress entry for round `r` shows the results of that round.
+                // The phase a player is in for round `r` is the phase they had *after* round `r-1`.
+                if (round === 1) {
+                    stats[playerState.playerId][1]++;
+                } else {
+                    const progressAtPreviousRound = playerState.progress.find(p => p.roundNumber === round - 1);
+                    if (progressAtPreviousRound) {
+                        const phaseForCurrentRound = progressAtPreviousRound.phase + (progressAtPreviousRound.advanced ? 1 : 0);
+                        if (phaseForCurrentRound <= 10 && stats[playerState.playerId][phaseForCurrentRound] !== undefined) {
+                            stats[playerState.playerId][phaseForCurrentRound]++;
+                        }
+                    }
                 }
             }
         }
+        
+        // Add stats for the current ongoing round if the game is not finished
+        if (game.status === 'ongoing') {
+             for (const playerState of game.playerStates) {
+                if(playerState.currentPhase <= 10 && stats[playerState.playerId][playerState.currentPhase] !== undefined) {
+                    stats[playerState.playerId][playerState.currentPhase]++;
+                }
+             }
+        }
+
 
         return stats;
 
-    }, [game.playerStates, game.players]);
+    }, [game]);
     
     const phases = Array.from({ length: 10 }, (_, i) => i + 1);
 
