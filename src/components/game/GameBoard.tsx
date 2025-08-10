@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useGameStore } from '@/hooks/useGameStore';
 import type { Game, PlayerState } from '@/lib/types';
@@ -31,6 +31,8 @@ export default function GameBoard({ gameId }: { gameId: string }) {
   const [aiSuggestion, setAiSuggestion] = useState<string | null>(null);
   const [isAiLoading, setIsAiLoading] = useState(false);
   const [isRoundOver, setIsRoundOver] = useState(false);
+  const advancementOrder = useRef<string[]>([]);
+
 
   const initializeRoundState = useCallback((currentGame: Game) => {
     const initialState: RoundInputs = {};
@@ -40,6 +42,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     setRoundInputs(initialState);
     setIsRoundOver(false);
     setAiSuggestion(null);
+    advancementOrder.current = [];
   }, []);
 
   useEffect(() => {
@@ -57,10 +60,20 @@ export default function GameBoard({ gameId }: { gameId: string }) {
   }, [gameId, getGameById, router, isStoreInitialized, initializeRoundState]);
 
   const handlePlayerInputChange = (playerId: string, score: number | string, advanced: boolean) => {
-    setRoundInputs(prev => ({
-        ...prev,
-        [playerId]: { score, advanced },
-    }));
+    setRoundInputs(prev => {
+        const newState = { ...prev };
+        const oldState = newState[playerId];
+        newState[playerId] = { score, advanced };
+
+        // Track advancement order
+        if (advanced && !oldState.advanced) {
+            advancementOrder.current.push(playerId);
+        } else if (!advanced && oldState.advanced) {
+            advancementOrder.current = advancementOrder.current.filter(id => id !== playerId);
+        }
+
+        return newState;
+    });
   };
 
   const handleEndRound = useCallback((closerPlayerId: string) => {
@@ -84,9 +97,10 @@ export default function GameBoard({ gameId }: { gameId: string }) {
       };
     });
 
-    const advancements = Object.entries(roundInputs)
-        .filter(([, state]) => state.advanced)
-        .map(([playerId]) => ({ playerId, order: 0 }));
+    const advancements = advancementOrder.current.map((playerId, index) => ({
+        playerId,
+        order: index + 1,
+    }));
 
     const newRoundHistory = {
       roundNumber: game.currentRound,
@@ -101,27 +115,41 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     const playersCompletingPhase10 = newPlayerStates.filter(p => p.currentPhase > 10);
 
     if (playersCompletingPhase10.length > 0) {
-      const potentialWinners = newPlayerStates.filter(p => p.currentPhase > 10);
       if (game.gameMode === 'points') {
-        winner = potentialWinners.sort((a, b) => a.totalScore - b.totalScore)[0];
+        // Points mode: winner is the one with phase > 10 and lowest score.
+        winner = playersCompletingPhase10.sort((a, b) => a.totalScore - b.totalScore)[0];
       } else {
-        const finalRoundAdvancers = Object.entries(roundInputs)
-          .filter(([, state]) => state.advanced)
-          .map(([playerId]) => playerId);
-
-        const winnerId = finalRoundAdvancers.find(advancerId =>
-          potentialWinners.some(p => p.playerId === advancerId)
-        );
-
-        winner = newPlayerStates.find(p => p.playerId === winnerId);
+        // No-points mode logic
+        const finalRoundAdvancers = advancements.map(a => a.playerId);
+        const potentialWinners = newPlayerStates.filter(p => finalRoundAdvancers.includes(p.playerId) && p.currentPhase > 10);
         
-        if (!winner && potentialWinners.some(p => p.playerId === closerPlayerId)) {
-          winner = newPlayerStates.find(p => p.playerId === closerPlayerId);
-        } else if (!winner) {
-          winner = potentialWinners.sort((a, b) => b.currentPhase - a.currentPhase)[0];
+        if (potentialWinners.length === 1) {
+            // Case 1: Only one player reached phase 10+. They win.
+            winner = potentialWinners[0];
+        } else if (potentialWinners.length > 1) {
+            const closerIsPotentialWinner = potentialWinners.some(p => p.playerId === closerPlayerId);
+
+            if (closerIsPotentialWinner) {
+                // Case 2: The closer is one of the winners. They win.
+                winner = newPlayerStates.find(p => p.playerId === closerPlayerId);
+            } else {
+                // Case 3: Closer is not a winner. Find the winner by advancement order.
+                const orderedPotentialWinnerIds = advancements
+                    .filter(adv => potentialWinners.some(p => p.playerId === adv.playerId))
+                    .map(adv => adv.playerId);
+                
+                if (orderedPotentialWinnerIds.length > 0) {
+                    const winnerId = orderedPotentialWinnerIds[0];
+                    winner = newPlayerStates.find(p => p.playerId === winnerId);
+                } else {
+                     // Fallback, should not happen if logic is correct
+                    winner = potentialWinners.sort((a,b) => a.totalScore - b.totalScore)[0];
+                }
+            }
         }
       }
     }
+
 
     const currentPlayerIndex = game.players.findIndex(p => p.id === game.currentPlayerTurnId);
     const nextPlayerIndex = (currentPlayerIndex + 1) % game.players.length;
@@ -244,7 +272,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         </div>
       )}
 
-      {!isRoundOver && <Leaderboard playerStates={game.playerStates} players={game.players} gameMode={game.gameMode} currentPlayerTurnId={game.currentPlayerTurnId}/>}
+      <Leaderboard playerStates={game.playerStates} players={game.players} gameMode={game.gameMode} currentPlayerTurnId={game.currentPlayerTurnId}/>
     </div>
   );
 }
