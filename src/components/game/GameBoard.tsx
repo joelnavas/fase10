@@ -40,9 +40,11 @@ export default function GameBoard({ gameId }: { gameId: string }) {
 
   const initializeRoundState = useCallback((currentGame: Game) => {
     const initialState: RoundInputs = {};
-    currentGame.playerStates.forEach(p => {
-      initialState[p.playerId] = { score: 0, advanced: false };
-    });
+    if (currentGame.status !== 'finished') {
+      currentGame.playerStates.forEach(p => {
+        initialState[p.playerId] = { score: 0, advanced: false };
+      });
+    }
     setRoundInputs(initialState);
     setIsRoundOver(false);
     setAiSuggestion(null);
@@ -55,9 +57,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
       const loadedGame = getGameById(gameId);
       if (loadedGame) {
         setGame(loadedGame);
-        if (loadedGame.status !== 'finished') {
-          initializeRoundState(loadedGame);
-        }
+        initializeRoundState(loadedGame);
       } else {
         router.push('/');
       }
@@ -67,7 +67,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
   const handlePlayerInputChange = (playerId: string, score: number | string, advanced: boolean) => {
     setRoundInputs(prev => {
         const newState = { ...prev };
-        const oldState = newState[playerId];
+        const oldState = prev[playerId] || { advanced: false };
         newState[playerId] = { score, advanced };
 
         // Track advancement order
@@ -242,6 +242,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
           currentPlayerTurnId={game.currentPlayerTurnId}
           roundHistory={game.roundHistory}
           gameStatus={game.status}
+          winner={game.winner}
         />
         <GameStats game={game} />
       </div>
@@ -283,6 +284,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
               currentPlayerTurnId={game.currentPlayerTurnId}
               roundHistory={game.roundHistory}
               gameStatus={game.status}
+              winner={game.winner}
             />
             <Button size="lg" onClick={handleStartNextRound} className="mt-6">
                 <Play className="mr-2 h-5 w-5" />
@@ -318,6 +320,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         currentPlayerTurnId={game.currentPlayerTurnId}
         roundHistory={game.roundHistory}
         gameStatus={game.status}
+        winner={game.winner}
       />
       
       <GameStats game={game} />

@@ -1,9 +1,10 @@
+
 'use client';
 
 import type { Player, PlayerState, GameMode, Game } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Trophy, CheckCircle2 } from 'lucide-react';
+import { Trophy } from 'lucide-react';
 import { Badge } from '../ui/badge';
 import { useMemo } from 'react';
 
@@ -14,9 +15,10 @@ type LeaderboardProps = {
   currentPlayerTurnId: string;
   roundHistory: Game['roundHistory'];
   gameStatus: Game['status'];
+  winner?: PlayerState;
 };
 
-export default function Leaderboard({ players, playerStates, gameMode, currentPlayerTurnId, roundHistory, gameStatus }: LeaderboardProps) {
+export default function Leaderboard({ players, playerStates, gameMode, currentPlayerTurnId, roundHistory, gameStatus, winner }: LeaderboardProps) {
   
   const playerRanks = useMemo(() => {
     const sortedPlayers = [...playerStates].sort((a, b) => {
@@ -43,6 +45,16 @@ export default function Leaderboard({ players, playerStates, gameMode, currentPl
     });
     return counts;
   }, [roundHistory]);
+
+  const getPhaseDisplay = (playerState: PlayerState) => {
+    if (winner && winner.playerId === playerState.playerId) {
+        return <Badge>Ganador</Badge>;
+    }
+    if (playerState.currentPhase > 10) {
+        return 'Finalizó';
+    }
+    return playerState.currentPhase;
+  };
 
   return (
     <Card>
@@ -71,7 +83,7 @@ export default function Leaderboard({ players, playerStates, gameMode, currentPl
               const rank = playerRanks.get(player.id) ?? 0;
 
               return (
-                <TableRow key={player.id} className={rank === 1 ? 'bg-primary/10' : ''}>
+                <TableRow key={player.id} className={(winner && winner.playerId === player.id) ? 'bg-primary/20' : rank === 1 ? 'bg-primary/10' : ''}>
                   <TableCell className="font-bold">{rank}</TableCell>
                   <TableCell className="font-medium flex items-center gap-2">
                     {player.name}
@@ -79,7 +91,7 @@ export default function Leaderboard({ players, playerStates, gameMode, currentPl
                       <Badge variant="destructive">Turno</Badge>
                     )}
                   </TableCell>
-                  <TableCell className="text-center">{playerState.currentPhase > 10 ? 'Finalizó' : playerState.currentPhase}</TableCell>
+                  <TableCell className="text-center">{getPhaseDisplay(playerState)}</TableCell>
                   {gameMode === 'points' && (
                     <TableCell className="text-right font-mono">{playerState.totalScore}</TableCell>
                   )}
