@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { PlusCircle, History, Trophy, AreaChart } from "lucide-react";
+import { PlusCircle, History, Trophy } from "lucide-react";
 import Link from "next/link";
 import OngoingGamesList from "@/components/game/OngoingGamesList";
 import { Suspense } from "react";
@@ -36,12 +36,6 @@ export default function Home() {
               </Link>
             </Button>
           </div>
-           <Button asChild variant="secondary" size="lg">
-              <Link href="/metrics">
-                <AreaChart className="mr-2 h-5 w-5" />
-                Métricas
-              </Link>
-            </Button>
         </CardContent>
       </Card>
 
