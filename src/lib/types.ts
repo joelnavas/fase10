@@ -35,4 +35,5 @@ export type Game = {
   status: 'setup' | 'ongoing' | 'finished';
   winner?: PlayerState;
   createdAt: string;
+  finishedAt: string | null;
 };

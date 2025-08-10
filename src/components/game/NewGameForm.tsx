@@ -70,6 +70,7 @@ export default function NewGameForm() {
       currentPlayerTurnId: players[0].id,
       status: 'ongoing',
       createdAt: new Date().toISOString(),
+      finishedAt: null,
       roundHistory: [],
     };
 

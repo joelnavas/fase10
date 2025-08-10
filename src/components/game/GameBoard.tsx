@@ -113,6 +113,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     };
 
     let winner: PlayerState | undefined = undefined;
+    let finishedAt: string | null = null;
     const playersCompletingPhase10 = newPlayerStates.filter(p => p.currentPhase > 10);
 
     if (playersCompletingPhase10.length > 0) {
@@ -150,6 +151,10 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         }
       }
     }
+    
+    if (winner) {
+        finishedAt = new Date().toISOString();
+    }
 
 
     const currentPlayerIndex = game.players.findIndex(p => p.id === game.currentPlayerTurnId);
@@ -163,6 +168,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         currentPlayerTurnId: nextPlayerTurnId,
         status: winner ? 'finished' : 'ongoing',
         winner,
+        finishedAt,
         roundHistory: [...game.roundHistory, newRoundHistory],
     };
 

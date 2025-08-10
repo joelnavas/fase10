@@ -7,6 +7,7 @@ import { Play, Trash2, Gamepad2 } from "lucide-react";
 import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
 import ClientOnlyDate from "../shared/ClientOnlyDate";
+import { Badge } from "../ui/badge";
 
 export default function OngoingGamesList() {
     const { games, deleteGame } = useGameStore();
@@ -40,7 +41,7 @@ export default function OngoingGamesList() {
                             <CardHeader>
                                 <CardTitle className="flex items-center justify-between">
                                     <span>Partida del <ClientOnlyDate dateString={game.createdAt} format="datetime" /></span>
-                                    <Gamepad2 className="h-5 w-5 text-primary" />
+                                    <Badge>En Curso</Badge>
                                 </CardTitle>
                                 <CardDescription>
                                     Jugadores: {game.players.map(p => p.name).join(', ')}
