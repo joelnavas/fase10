@@ -59,7 +59,7 @@ export default function PlayerCard({ player, gameMode, roundInputs, onChange, is
                   Puntaje Total: {player.totalScore}
                 </CardDescription>
             </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-col items-end gap-2">
              <Badge className="bg-yellow-400 text-yellow-900">Fase {player.currentPhase}</Badge>
             {isCurrentTurn && <Badge variant="destructive">Turno</Badge>}
           </div>
