@@ -18,15 +18,19 @@ type PlayerCardProps = {
 
 export default function PlayerCard({ player, gameMode, roundInputs, onChange, isCurrentTurn }: PlayerCardProps) {
   const handleScoreChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    // Allow empty string for clearing input, otherwise parse as number
-    const score = e.target.value === '' ? '' : parseInt(e.target.value, 10);
-    if (!isNaN(score as number)) {
-      onChange(score, roundInputs.advanced);
+    const value = e.target.value;
+    // Allow the input to be cleared or to contain a valid number
+    if (value === '') {
+      onChange('', roundInputs.advanced);
+    } else {
+      const score = parseInt(value, 10);
+      if (!isNaN(score)) {
+        onChange(score, roundInputs.advanced);
+      }
     }
   };
 
   const handleAdvancedChange = (checked: boolean) => {
-    // When a player advances, their score for the round is 0.
     const newScore = checked ? 0 : '';
     onChange(newScore, checked);
   };
@@ -46,7 +50,7 @@ export default function PlayerCard({ player, gameMode, roundInputs, onChange, is
       )}
     >
       <CardHeader className="p-4 space-y-3 flex-grow">
-        <div className="flex justify-between items-center gap-2">
+        <div className="flex justify-between items-start gap-2 flex-wrap">
           <div className="flex items-center gap-2 flex-grow min-w-0">
             <span className="truncate font-semibold" title={player.name}>
               {player.name}
