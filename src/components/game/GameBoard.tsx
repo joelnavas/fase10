@@ -41,7 +41,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     const initialState: RoundInputs = {};
     if (currentGame.status !== 'finished') {
       currentGame.playerStates.forEach(p => {
-        initialState[p.playerId] = { score: 0, advanced: false };
+        initialState[p.playerId] = { score: '', advanced: false };
       });
     }
     setRoundInputs(initialState);
@@ -66,29 +66,34 @@ export default function GameBoard({ gameId }: { gameId: string }) {
   const handlePlayerInputChange = (playerId: string, score: number | string, advanced: boolean) => {
     setRoundInputs(prev => {
         const newState = { ...prev };
-        const oldState = prev[playerId] || { advanced: false };
+        const oldState = prev[playerId] || { score: '', advanced: false };
 
+        // --- Game Mode Logic ---
         if (game?.gameMode === 'points') {
-            // In points mode, only one player can advance (the closer)
             if (advanced) {
-                // Deselect any other advanced player
+                // If a player is marked as advanced, they are the closer.
+                // Their score becomes 0, and they are the only one who can be advanced.
                 for (const pid in newState) {
                     if (pid !== playerId) {
                         newState[pid] = { ...newState[pid], advanced: false };
                     }
                 }
-                // Set score to 0 for the closer
                 newState[playerId] = { score: 0, advanced: true };
             } else {
-                // If unchecking, just update the state
-                newState[playerId] = { ...newState[playerId], advanced: false };
+                // If un-checking the closer, their score is no longer forced to 0.
+                newState[playerId] = { ...newState[playerId], score: score, advanced: false };
             }
         } else {
-            // No-points mode logic
-            newState[playerId] = { score, advanced };
+             // For "no_points" mode, multiple people can advance.
+            newState[playerId] = { score: 0, advanced: advanced };
         }
-
-        // Track advancement order for no-points mode tie-breaking
+        
+        // If the change is not for the currently handled player, just update their score.
+        if(newState[playerId].advanced === false){
+             newState[playerId] = { ...newState[playerId], score: score, advanced: advanced };
+        }
+       
+        // --- Advancement Order Tracking (for tie-breaking) ---
         if (advanced && !oldState.advanced) {
             advancementOrder.current.push(playerId);
         } else if (!advanced && oldState.advanced) {
@@ -101,6 +106,21 @@ export default function GameBoard({ gameId }: { gameId: string }) {
 
   const handleEndRound = useCallback(() => {
     if (!game) return;
+
+    // Validate inputs before proceeding
+    for (const playerId in roundInputs) {
+        const input = roundInputs[playerId];
+        if (game.gameMode === 'points' && (input.score === '' || isNaN(Number(input.score)))) {
+            const playerName = game.players.find(p => p.id === playerId)?.name ?? 'un jugador';
+            toast({
+                title: 'Error de Puntuación',
+                description: `Por favor, introduce un puntaje válido para ${playerName}.`,
+                variant: 'destructive',
+            });
+            return;
+        }
+    }
+
 
     const closerPlayerId = Object.keys(roundInputs).find(
       (playerId) => roundInputs[playerId].advanced
@@ -240,7 +260,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     
     setRoundInputs(prev => ({
       ...prev,
-      [newPlayer.id]: { score: 0, advanced: false },
+      [newPlayer.id]: { score: '', advanced: false },
     }));
 
     toast({
@@ -371,7 +391,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         </Card>
       ) : (
         <>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 auto-rows-fr">
                 {game.players.map(p => {
                     const playerState = game.playerStates.find(ps => ps.playerId === p.id);
                     if (!playerState) return null;
