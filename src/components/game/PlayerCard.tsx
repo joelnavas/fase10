@@ -26,12 +26,13 @@ export default function PlayerCard({ player, gameMode, roundInputs, onInputChang
   if (!roundInputs) {
     return null;
   }
-  const isCloser = roundInputs.advanced;
+  const hasAdvanced = roundInputs.advanced;
 
   return (
     <Card
       className={cn(
-        'flex flex-col transition-all duration-300 bg-card'
+        'flex flex-col transition-all duration-300 bg-card',
+        hasAdvanced && 'bg-yellow-400/10 border-yellow-500'
       )}
     >
       <CardHeader className="p-4 space-y-3 flex-grow">
@@ -50,7 +51,7 @@ export default function PlayerCard({ player, gameMode, roundInputs, onInputChang
 
         <div className="space-y-3 pt-2">
            <div className="flex items-center justify-between">
-            <Label htmlFor={`advanced-${player.playerId}`} className="text-sm">
+            <Label htmlFor={`advanced-${player.playerId}`} className="text-sm font-medium">
               Avanzó de fase
             </Label>
             <Switch
