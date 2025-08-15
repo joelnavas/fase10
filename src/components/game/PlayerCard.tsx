@@ -26,26 +26,22 @@ export default function PlayerCard({ player, gameMode, roundInputs, onChange, is
   };
 
   const handleAdvancedChange = (checked: boolean) => {
-    onChange(roundInputs.score, checked);
+    // When the switch changes, we pass the new `advanced` state.
+    // If the player is no longer advancing, clear their score for this round.
+    const newScore = checked ? roundInputs.score : '';
+    onChange(newScore, checked);
   };
   
   useEffect(() => {
-    // Si un jugador avanza (cierra la ronda), su puntaje para esa ronda es 0.
-    if (gameMode === 'points' && roundInputs.advanced) {
-      if (roundInputs.score !== 0) {
-        onChange(0, true);
-      }
-    }
-  }, [gameMode, roundInputs.advanced, roundInputs.score, onChange]);
+    // This effect is no longer needed with the new logic.
+  }, []);
 
   if (!roundInputs) {
     return null; 
   }
 
-  // El campo de puntos se deshabilita ÚNICAMENTE para el jugador que avanzó de fase (cerró la ronda).
-  // Para todos los demás, debe estar habilitado para ingresar el puntaje de su mano.
-  const scoreInputDisabled = roundInputs.advanced;
-
+  // New logic: The score input is ONLY enabled if the player advanced.
+  const scoreInputDisabled = !roundInputs.advanced;
 
   return (
     <Card className={cn(
@@ -82,7 +78,7 @@ export default function PlayerCard({ player, gameMode, roundInputs, onChange, is
             )}
             <div className="flex items-center justify-between rounded-lg border p-3 bg-background/50">
               <Label htmlFor={`advanced-${player.playerId}`} className="font-semibold">
-                Cerró la ronda?
+                Avanzó de fase?
               </Label>
               <Switch
                 id={`advanced-${player.playerId}`}
