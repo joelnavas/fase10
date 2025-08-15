@@ -1,7 +1,7 @@
 
 'use client';
 import type { PlayerState, GameMode } from '@/lib/types';
-import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -30,7 +30,6 @@ export default function PlayerCard({ player, gameMode, roundInputs, onChange, is
   };
   
   useEffect(() => {
-    // If in points mode and the player advanced, their score for the round should be 0.
     if (gameMode === 'points' && roundInputs.advanced) {
       if (roundInputs.score !== 0) {
         onChange(0, true);
@@ -42,24 +41,19 @@ export default function PlayerCard({ player, gameMode, roundInputs, onChange, is
     return null; 
   }
 
-  // In points mode, score input is disabled if the player advanced (closed the round)
   const scoreInputDisabled = gameMode === 'points' && roundInputs.advanced;
 
   return (
     <Card className={cn(
         "flex flex-col transition-all duration-300", 
         isCurrentTurn && 'border-destructive ring-2 ring-destructive',
-        roundInputs.advanced ? 'bg-yellow-100/80 border-yellow-400' : 'bg-card'
+        roundInputs.advanced ? 'bg-primary/20 border-primary' : 'bg-card'
     )}>
       <CardHeader className="p-4 space-y-3">
-        <div className="flex items-start justify-between gap-2">
-            <CardTitle className="text-lg font-semibold">{player.name}</CardTitle>
-            {isCurrentTurn && <Badge variant="destructive">Turno</Badge>}
-        </div>
-        
         <div className="flex justify-between items-center text-sm text-muted-foreground">
+            <CardTitle className="text-lg font-semibold flex-grow">{player.name}</CardTitle>
             <Badge className="bg-yellow-400 text-yellow-900 text-base">Fase {player.currentPhase}</Badge>
-            <span className="font-semibold">Puntos: {player.totalScore}</span>
+            <span className="font-semibold ml-2">Puntos: {player.totalScore}</span>
         </div>
         
         <div className="space-y-3 pt-2">
