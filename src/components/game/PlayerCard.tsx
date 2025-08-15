@@ -22,6 +22,7 @@ export default function PlayerCard({ player, gameMode, roundInputs, onChange, is
   const [localScore, setLocalScore] = useState<string | number>('');
 
   useEffect(() => {
+    // Sync local state when parent state changes
     if (roundInputs) {
       setLocalScore(roundInputs.score);
     }
@@ -29,25 +30,25 @@ export default function PlayerCard({ player, gameMode, roundInputs, onChange, is
 
   const handleScoreChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
-    setLocalScore(value); // Update local state immediately
+    setLocalScore(value); // Update local state immediately for responsiveness
+    // Only call parent onChange when value is a valid number or empty string
     const scoreAsNumber = parseInt(value, 10);
-    const newScore = isNaN(scoreAsNumber) ? '' : scoreAsNumber;
-    if (newScore !== roundInputs.score) {
-      onChange(newScore, roundInputs.advanced);
-    }
+    const newScore = value === '' ? '' : isNaN(scoreAsNumber) ? roundInputs.score : scoreAsNumber;
+    onChange(newScore, roundInputs.advanced);
   };
 
   const handleAdvancedChange = (checked: boolean) => {
-    const newScore = checked ? 0 : '';
-    setLocalScore(newScore); // Update local state immediately for responsiveness
-    onChange(newScore, checked); // Update parent state
+    const newScore = checked ? localScore : ''; // Keep score if advancing, clear if not
+    setLocalScore(newScore);
+    onChange(newScore, checked);
   };
   
   if (!roundInputs) {
     return null;
   }
 
-  const isScoreInputDisabled = roundInputs.advanced;
+  // THIS IS THE FIX: The input should be DISABLED if the player has NOT advanced.
+  const isScoreInputDisabled = !roundInputs.advanced;
 
   return (
     <Card
