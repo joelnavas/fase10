@@ -1,3 +1,4 @@
+
 'use client';
 import type { PlayerState, GameMode } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -49,7 +50,7 @@ export default function PlayerCard({ player, gameMode, roundInputs, onChange, on
           <div className="flex items-center gap-2">
             {isCurrentTurn && <Badge variant="destructive">Turno</Badge>}
             <Badge variant="secondary" className="text-xl">
-              {player.currentPhase}
+              Fase {player.currentPhase}
             </Badge>
           </div>
         </CardTitle>
