@@ -51,9 +51,14 @@ export default function PlayerCard({ player, gameMode, roundInputs, onChange, is
     )}>
       <CardHeader className="p-4 space-y-3">
         <div className="flex justify-between items-center text-sm text-muted-foreground">
-            <CardTitle className="text-lg font-semibold flex-grow">{player.name}</CardTitle>
-            <Badge className="bg-yellow-400 text-yellow-900 text-base">Fase {player.currentPhase}</Badge>
-            <span className="font-semibold ml-2">Puntos: {player.totalScore}</span>
+            <CardTitle className="text-lg font-semibold flex items-center gap-2 flex-grow">
+              <span>{player.name}</span>
+              {isCurrentTurn && <Badge variant="destructive">Turno</Badge>}
+            </CardTitle>
+            <div className='flex items-center gap-2'>
+              <Badge className="bg-yellow-400 text-yellow-900 text-base">Fase {player.currentPhase}</Badge>
+              <span className="font-semibold ml-2">Puntos: {player.totalScore}</span>
+            </div>
         </div>
         
         <div className="space-y-3 pt-2">
