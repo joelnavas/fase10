@@ -4,16 +4,17 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useGameStore } from '@/hooks/useGameStore';
-import type { Game, PlayerState } from '@/lib/types';
+import type { Game, PlayerState, Player } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import Leaderboard from './Leaderboard';
 import PlayerCard from './PlayerCard';
 import WinnerDialog from './WinnerDialog';
 import { useToast } from '@/hooks/use-toast';
-import { Play } from 'lucide-react';
+import { Play, UserPlus } from 'lucide-react';
 import GameStats from './GameStats';
 import WinnerBanner from './WinnerBanner';
+import AddPlayerDialog from './AddPlayerDialog';
 
 export type RoundInputs = {
   [playerId: string]: {
@@ -31,6 +32,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
   const [isRoundOver, setIsRoundOver] = useState(false);
   const [showWinnerDialog, setShowWinnerDialog] = useState(false);
   const advancementOrder = useRef<string[]>([]);
+  const [isAddPlayerDialogOpen, setIsAddPlayerDialogOpen] = useState(false);
 
 
   const initializeRoundState = useCallback((currentGame: Game) => {
@@ -184,6 +186,47 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     if (!game) return;
     initializeRoundState(game);
   };
+
+  const handleAddPlayer = (playerName: string) => {
+    if (!game || isRoundOver) {
+      toast({
+        title: "No se puede agregar jugador",
+        description: "Solo puedes agregar jugadores mientras una ronda está activa.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const newPlayer: Player = { id: crypto.randomUUID(), name: playerName };
+    const newPlayerState: PlayerState = {
+      playerId: newPlayer.id,
+      name: playerName,
+      currentPhase: 1,
+      totalScore: 0,
+      progress: [],
+    };
+
+    const updatedGame: Game = {
+      ...game,
+      players: [...game.players, newPlayer],
+      playerStates: [...game.playerStates, newPlayerState],
+    };
+
+    setGame(updatedGame);
+    updateGame(updatedGame);
+    
+    // Add player to current round inputs
+    setRoundInputs(prev => ({
+      ...prev,
+      [newPlayer.id]: { score: 0, advanced: false },
+    }));
+
+    toast({
+      title: "Jugador Agregado",
+      description: `${playerName} se ha unido a la partida en la Fase 1.`,
+    });
+    setIsAddPlayerDialogOpen(false);
+  };
   
   if (!isStoreInitialized || !game) {
     return (
@@ -218,15 +261,30 @@ export default function GameBoard({ gameId }: { gameId: string }) {
   
   return (
     <div className="space-y-8">
+       <AddPlayerDialog
+        open={isAddPlayerDialogOpen}
+        onOpenChange={setIsAddPlayerDialogOpen}
+        onAddPlayer={handleAddPlayer}
+      />
       <Card>
         <CardHeader>
-          <CardTitle className="text-3xl font-headline">
-            {`Ronda ${game.currentRound}`}
-          </CardTitle>
-          <CardDescription>
-            Modalidad: {game.gameMode === 'points' ? 'Con Puntos' : 'Sin Puntos'}.
-            {game.status === 'ongoing' && ' Registra el progreso y cierra la ronda.'}
-          </CardDescription>
+          <div className="flex justify-between items-start">
+            <div>
+              <CardTitle className="text-3xl font-headline">
+                {`Ronda ${game.currentRound}`}
+              </CardTitle>
+              <CardDescription>
+                Modalidad: {game.gameMode === 'points' ? 'Con Puntos' : 'Sin Puntos'}.
+                {game.status === 'ongoing' && ' Registra el progreso y cierra la ronda.'}
+              </CardDescription>
+            </div>
+            {game.status === 'ongoing' && !isRoundOver && (
+              <Button variant="outline" onClick={() => setIsAddPlayerDialogOpen(true)}>
+                <UserPlus className="mr-2 h-4 w-4" />
+                Agregar Jugador
+              </Button>
+            )}
+          </div>
         </CardHeader>
       </Card>
       
@@ -282,3 +340,5 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     </div>
   );
 }
+
+    

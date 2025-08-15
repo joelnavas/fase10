@@ -37,3 +37,5 @@ export type Game = {
   createdAt: string;
   finishedAt: string | null;
 };
+
+    
