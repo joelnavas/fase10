@@ -1,7 +1,7 @@
 
 'use client';
 import type { PlayerState, GameMode } from '@/lib/types';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -47,48 +47,51 @@ export default function PlayerCard({ player, gameMode, roundInputs, onChange, is
 
   return (
     <Card className={cn(
-        "flex flex-col transition-all duration-300 h-full", 
+        "flex flex-col transition-all duration-300", 
         isCurrentTurn && 'border-destructive ring-2 ring-destructive',
         roundInputs.advanced ? 'bg-yellow-100/80 border-yellow-400' : 'bg-card'
     )}>
-      <CardHeader className="p-4">
-        <CardTitle className="flex items-start justify-between gap-2">
-          <span className="font-semibold text-lg">{player.name}</span>
+      <CardHeader className="p-4 space-y-3">
+        <div className="flex items-start justify-between gap-2">
+            <div className="flex-1">
+                <CardTitle className="text-lg font-semibold">{player.name}</CardTitle>
+                <CardDescription>
+                  Puntaje Total: {player.totalScore}
+                </CardDescription>
+            </div>
           <div className="flex items-center gap-2">
              <Badge className="bg-yellow-400 text-yellow-900">Fase {player.currentPhase}</Badge>
             {isCurrentTurn && <Badge variant="destructive">Turno</Badge>}
           </div>
-        </CardTitle>
-        <CardDescription>
-          Puntaje Total: {player.totalScore}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex-grow p-4 pt-0 space-y-3">
-        {gameMode === 'points' && (
-          <div className="space-y-1">
-            <Label htmlFor={`score-${player.playerId}`} className="text-xs">Puntos de la Ronda</Label>
-            <Input
-              id={`score-${player.playerId}`}
-              type="number"
-              value={roundInputs.score}
-              onChange={handleScoreChange}
-              disabled={scoreInputDisabled}
-              placeholder="0"
-              className="h-9"
-            />
-          </div>
-        )}
-        <div className="flex items-center justify-between rounded-lg border p-3 bg-background/50">
-          <Label htmlFor={`advanced-${player.playerId}`} className="font-semibold">
-            ¿Avanzó de fase?
-          </Label>
-          <Switch
-            id={`advanced-${player.playerId}`}
-            checked={roundInputs.advanced}
-            onCheckedChange={handleAdvancedChange}
-          />
         </div>
-      </CardContent>
+        
+        <div className="space-y-3">
+            {gameMode === 'points' && (
+              <div className="space-y-1">
+                <Label htmlFor={`score-${player.playerId}`} className="text-xs">Puntos de la Ronda</Label>
+                <Input
+                  id={`score-${player.playerId}`}
+                  type="number"
+                  value={roundInputs.score}
+                  onChange={handleScoreChange}
+                  disabled={scoreInputDisabled}
+                  placeholder="0"
+                  className="h-9"
+                />
+              </div>
+            )}
+            <div className="flex items-center justify-between rounded-lg border p-3 bg-background/50">
+              <Label htmlFor={`advanced-${player.playerId}`} className="font-semibold">
+                ¿Avanzó de fase?
+              </Label>
+              <Switch
+                id={`advanced-${player.playerId}`}
+                checked={roundInputs.advanced}
+                onCheckedChange={handleAdvancedChange}
+              />
+            </div>
+        </div>
+      </CardHeader>
     </Card>
   );
 }
