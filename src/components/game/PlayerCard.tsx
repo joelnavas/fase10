@@ -49,12 +49,13 @@ export default function PlayerCard({ player, gameMode, roundInputs, onChange, is
     <Card className={cn(
         "flex flex-col transition-all duration-300 h-full", 
         isCurrentTurn && 'border-destructive ring-2 ring-destructive',
-        roundInputs.advanced ? 'bg-primary/20 border-primary' : 'bg-card'
+        roundInputs.advanced ? 'bg-yellow-100/80 border-yellow-400' : 'bg-card'
     )}>
       <CardHeader className="p-4">
         <CardTitle className="flex items-start justify-between gap-2">
           <span className="font-semibold text-lg">{player.name}</span>
           <div className="flex items-center gap-2">
+             <Badge className="bg-yellow-400 text-yellow-900">Fase {player.currentPhase}</Badge>
             {isCurrentTurn && <Badge variant="destructive">Turno</Badge>}
           </div>
         </CardTitle>
@@ -63,9 +64,6 @@ export default function PlayerCard({ player, gameMode, roundInputs, onChange, is
         </CardDescription>
       </CardHeader>
       <CardContent className="flex-grow p-4 pt-0 space-y-3">
-        <div className="text-center bg-muted p-2 rounded-lg">
-            <p className="text-4xl font-bold text-primary">Fase {player.currentPhase}</p>
-        </div>
         {gameMode === 'points' && (
           <div className="space-y-1">
             <Label htmlFor={`score-${player.playerId}`} className="text-xs">Puntos de la Ronda</Label>
