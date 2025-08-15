@@ -82,17 +82,19 @@ export default function GameBoard({ gameId }: { gameId: string }) {
   const handleEndRound = (closerId: string) => {
     if (!game) return;
 
-    // Validation logic
-    for (const player of game.players) {
-      const input = roundInputs[player.id];
-      // A player who advanced must have a score, unless they are the one closing the round.
-      if (input.advanced && player.id !== closerId && (input.score === '' || isNaN(Number(input.score)))) {
-        toast({
-          title: 'Faltan Puntos',
-          description: `Por favor, introduce los puntos para ${player.name} que también avanzó de fase.`,
-          variant: 'destructive',
-        });
-        return; // Stop the process
+    // Validation logic only for 'points' mode
+    if (game.gameMode === 'points') {
+      for (const player of game.players) {
+        const input = roundInputs[player.id];
+        // A player who advanced must have a score, unless they are the one closing the round.
+        if (input.advanced && player.id !== closerId && (input.score === '' || isNaN(Number(input.score)))) {
+          toast({
+            title: 'Faltan Puntos',
+            description: `Por favor, introduce los puntos para ${player.name} que también avanzó de fase.`,
+            variant: 'destructive',
+          });
+          return; // Stop the process
+        }
       }
     }
     setConfirmEndRound({closerId});
@@ -156,8 +158,8 @@ export default function GameBoard({ gameId }: { gameId: string }) {
             // If the person who closed the round is among the finishers, they win.
             winner = newPlayerStates.find(p => p.playerId === closerPlayerId);
         } else {
-            // If the closer didn't finish, the finisher with the lowest score wins.
-            winner = playersCompletingPhase10.sort((a, b) => a.totalScore - b.totalScore)[0];
+            // If the closer didn't finish, the first finisher in the list wins (can be refined).
+            winner = playersCompletingPhase10[0];
         }
       }
     }
