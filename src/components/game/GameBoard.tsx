@@ -30,6 +30,7 @@ import {
 export type RoundInputs = {
   [playerId: string]: {
     score: number | string;
+    advanced: boolean;
   };
 };
 
@@ -50,7 +51,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     const initialState: RoundInputs = {};
     if (currentGame.status !== 'finished') {
       currentGame.playerStates.forEach(p => {
-        initialState[p.playerId] = { score: '' };
+        initialState[p.playerId] = { score: '', advanced: false };
       });
     }
     setRoundInputs(initialState);
@@ -71,23 +72,23 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     }
   }, [gameId, getGameById, router, isStoreInitialized, initializeRoundState]);
 
-  const handlePlayerInputChange = (playerId: string, score: number | string) => {
+  const handlePlayerInputChange = (playerId: string, field: 'score' | 'advanced', value: number | string | boolean) => {
     setRoundInputs(prev => ({
         ...prev,
-        [playerId]: { score }
+        [playerId]: { ...prev[playerId], [field]: value }
     }));
   };
 
-  const handleEndRound = useCallback(() => {
+  const handleConfirmEndRound = useCallback(() => {
     if (!game || !confirmEndRound) return;
     const closerPlayerId = confirmEndRound.closerId;
 
     // Validate inputs
     for (const p of game.players) {
         const playerId = p.id;
-        if (playerId === closerPlayerId) continue; // Skip closer, score is 0
         const input = roundInputs[playerId];
-        if (game.gameMode === 'points' && (input.score === '' || isNaN(Number(input.score)))) {
+        // Score is not required for the closer, as it's 0.
+        if (playerId !== closerPlayerId && game.gameMode === 'points' && (input.score === '' || isNaN(Number(input.score)))) {
             toast({
                 title: 'Error de Puntuación',
                 description: `Por favor, introduce un puntaje válido para ${p.name}.`,
@@ -99,12 +100,15 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     }
 
     const newPlayerStates = game.playerStates.map(player => {
-      const isCloser = player.playerId === closerPlayerId;
-      const progress = roundInputs[player.playerId];
+      const { playerId } = player;
+      const isCloser = playerId === closerPlayerId;
+      const progress = roundInputs[playerId];
+      const didAdvance = isCloser || progress.advanced;
+      
       const roundScore = isCloser ? 0 : (Number(progress.score) || 0);
       
       const newTotalScore = player.totalScore + roundScore;
-      const newPhase = player.currentPhase + (isCloser ? 1 : 0);
+      const newPhase = player.currentPhase + (didAdvance ? 1 : 0);
       
       return {
         ...player,
@@ -112,15 +116,18 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         totalScore: newTotalScore,
         progress: [
           ...player.progress,
-          { roundNumber: game.currentRound, phase: player.currentPhase, score: roundScore, advanced: isCloser }
+          { roundNumber: game.currentRound, phase: player.currentPhase, score: roundScore, advanced: didAdvance }
         ]
       };
     });
 
-    // Find all players who advanced in this round (only the closer in this logic)
-    const advancements = newPlayerStates
-        .filter(p => p.playerId === closerPlayerId)
-        .map(p => ({playerId: p.playerId, order: 1}));
+    const advancements = Object.entries(roundInputs)
+        .filter(([_, { advanced }]) => advanced)
+        .map(([playerId], index) => ({playerId, order: index + 1}));
+
+    if (!advancements.some(a => a.playerId === closerPlayerId)) {
+        advancements.push({playerId: closerPlayerId, order: advancements.length + 1});
+    }
 
     const newRoundHistory = {
       roundNumber: game.currentRound,
@@ -139,16 +146,11 @@ export default function GameBoard({ gameId }: { gameId: string }) {
       if (game.gameMode === 'points') {
         winner = playersCompletingPhase10.sort((a, b) => a.totalScore - b.totalScore)[0];
       } else {
-        // In no-points, the first person to finish phase 10 wins.
-        // If multiple finish in the same round, the one who closed the round wins.
         const winnerIsCloser = playersCompletingPhase10.some(p => p.playerId === closerPlayerId);
         if (winnerIsCloser) {
             winner = newPlayerStates.find(p => p.playerId === closerPlayerId);
         } else {
-            // This case is rare, means someone else finished phase 10 without closing.
-            // We can default to the closer, or the one with the lowest score if that's a rule.
-            // Sticking to the closer as the primary winner determination.
-             winner = newPlayerStates.find(p => p.playerId === closerPlayerId);
+             winner = playersCompletingPhase10.sort((a, b) => a.totalScore - b.totalScore)[0];
         }
       }
     }
@@ -218,7 +220,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     
     setRoundInputs(prev => ({
       ...prev,
-      [newPlayer.id]: { score: '' },
+      [newPlayer.id]: { score: '', advanced: false },
     }));
 
     toast({
@@ -306,12 +308,12 @@ export default function GameBoard({ gameId }: { gameId: string }) {
           <AlertDialogHeader>
             <AlertDialogTitle>¿Confirmar cierre de ronda?</AlertDialogTitle>
             <AlertDialogDescription>
-              Estás a punto de cerrar la ronda, indicando que <span className="font-bold">{closerName}</span> avanzó de fase. Su puntaje será 0. Asegúrate de que los puntajes de los demás jugadores estén correctos.
+              Estás a punto de cerrar la ronda, indicando que <span className="font-bold">{closerName}</span> avanzó de fase. Su puntaje será 0. Asegúrate de que los puntajes y estados de avance de los demás jugadores estén correctos.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel onClick={() => setConfirmEndRound(null)}>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={handleEndRound}>Confirmar y Cerrar Ronda</AlertDialogAction>
+            <AlertDialogAction onClick={handleConfirmEndRound}>Confirmar y Cerrar Ronda</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -374,8 +376,8 @@ export default function GameBoard({ gameId }: { gameId: string }) {
                             player={playerState}
                             gameMode={game.gameMode}
                             roundInputs={roundInputs[playerState.playerId]}
-                            onScoreChange={(score) => handlePlayerInputChange(playerState.playerId, score)}
-                            onEndRound={() => setConfirmEndRound({closerId: playerState.playerId})}
+                            onInputChange={handlePlayerInputChange}
+                            onCloseRound={() => setConfirmEndRound({closerId: playerState.playerId})}
                             isCurrentTurn={playerState.playerId === game.currentPlayerTurnId}
                         />
                     )
@@ -398,3 +400,5 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     </div>
   );
 }
+
+    

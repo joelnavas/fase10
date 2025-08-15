@@ -10,34 +10,23 @@ import { cn } from '@/lib/utils';
 import { Button } from '../ui/button';
 import { Play } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import { Switch } from '../ui/switch';
 
 type PlayerCardProps = {
   player: PlayerState;
   gameMode: GameMode;
   roundInputs: RoundInputs[string];
-  onScoreChange: (score: number | string) => void;
-  onEndRound: () => void;
+  onInputChange: (playerId: string, field: 'score' | 'advanced', value: number | string | boolean) => void;
+  onCloseRound: () => void;
   isCurrentTurn?: boolean;
 };
 
-export default function PlayerCard({ player, gameMode, roundInputs, onScoreChange, onEndRound, isCurrentTurn }: PlayerCardProps) {
-  const [localScore, setLocalScore] = useState<string | number>('');
-
-  useEffect(() => {
-    if (roundInputs) {
-      setLocalScore(roundInputs.score);
-    }
-  }, [roundInputs]);
-  
-  const handleScoreChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-    setLocalScore(value); // Update local state immediately for responsiveness
-    onScoreChange(value);
-  };
+export default function PlayerCard({ player, gameMode, roundInputs, onInputChange, onCloseRound, isCurrentTurn }: PlayerCardProps) {
   
   if (!roundInputs) {
     return null;
   }
+  const isCloser = roundInputs.advanced;
 
   return (
     <Card
@@ -60,6 +49,17 @@ export default function PlayerCard({ player, gameMode, roundInputs, onScoreChang
         </div>
 
         <div className="space-y-3 pt-2">
+           <div className="flex items-center justify-between">
+            <Label htmlFor={`advanced-${player.playerId}`} className="text-sm">
+              Avanzó de fase
+            </Label>
+            <Switch
+              id={`advanced-${player.playerId}`}
+              checked={roundInputs.advanced}
+              onCheckedChange={(checked) => onInputChange(player.playerId, 'advanced', checked)}
+            />
+          </div>
+
           {gameMode === 'points' && (
             <div className="space-y-1">
               <Label htmlFor={`score-${player.playerId}`} className="text-xs">
@@ -68,8 +68,8 @@ export default function PlayerCard({ player, gameMode, roundInputs, onScoreChang
               <Input
                 id={`score-${player.playerId}`}
                 type="number"
-                value={localScore}
-                onChange={handleScoreChange}
+                value={roundInputs.score}
+                onChange={(e) => onInputChange(player.playerId, 'score', e.target.value)}
                 placeholder="0"
                 className="h-9"
               />
@@ -78,7 +78,7 @@ export default function PlayerCard({ player, gameMode, roundInputs, onScoreChang
         </div>
       </CardHeader>
       <CardContent className="p-4 pt-0">
-        <Button onClick={onEndRound} className="w-full">
+        <Button onClick={onCloseRound} className="w-full">
             <Play className="mr-2 h-4 w-4" />
             Cerrar Ronda
         </Button>
@@ -86,3 +86,5 @@ export default function PlayerCard({ player, gameMode, roundInputs, onScoreChang
     </Card>
   );
 }
+
+    
