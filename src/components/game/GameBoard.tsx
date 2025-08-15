@@ -82,10 +82,20 @@ export default function GameBoard({ gameId }: { gameId: string }) {
   const handleEndRound = (closerId: string) => {
     if (!game) return;
 
+    // A player cannot close the round if they haven't advanced.
+    if (!roundInputs[closerId]?.advanced) {
+      toast({
+        title: "Acción no permitida",
+        description: "Debes marcar que avanzaste de fase para poder cerrar la ronda.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     if (game.gameMode === 'points') {
       for (const player of game.players) {
         const input = roundInputs[player.id];
-        // A player who advanced must have a score, unless they are the one closing the round.
+        // A player who advanced (and is not the closer) must have a score.
         if (input.advanced && player.id !== closerId && (input.score === '' || isNaN(Number(input.score)))) {
           toast({
             title: 'Faltan Puntos',
@@ -105,11 +115,10 @@ export default function GameBoard({ gameId }: { gameId: string }) {
 
     const newPlayerStates = game.playerStates.map(player => {
       const { playerId } = player;
-      const isCloser = playerId === closerPlayerId;
       const progress = roundInputs[playerId];
-      const didAdvance = isCloser || progress.advanced;
+      const didAdvance = progress.advanced;
       
-      const roundScore = isCloser ? 0 : (Number(progress.score) || 0);
+      const roundScore = (Number(progress.score) || 0);
       
       const newTotalScore = player.totalScore + roundScore;
       const newPhase = player.currentPhase + (didAdvance ? 1 : 0);
@@ -312,7 +321,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
           <AlertDialogHeader>
             <AlertDialogTitle>¿Confirmar cierre de ronda?</AlertDialogTitle>
             <AlertDialogDescription>
-              Estás a punto de cerrar la ronda, indicando que <span className="font-bold">{closerName}</span> avanzó de fase. Su puntaje será 0. Asegúrate de que los puntajes y estados de avance de los demás jugadores estén correctos.
+              Estás a punto de cerrar la ronda, indicando que <span className="font-bold">{closerName}</span> avanzó de fase. Asegúrate de que los puntajes y estados de avance de los demás jugadores estén correctos.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -404,3 +413,5 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     </div>
   );
 }
+
+    
