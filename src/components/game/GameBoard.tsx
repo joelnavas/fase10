@@ -82,7 +82,6 @@ export default function GameBoard({ gameId }: { gameId: string }) {
   const handleEndRound = (closerId: string) => {
     if (!game) return;
 
-    // Validation logic only for 'points' mode
     if (game.gameMode === 'points') {
       for (const player of game.players) {
         const input = roundInputs[player.id];
@@ -93,7 +92,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
             description: `Por favor, introduce los puntos para ${player.name} que también avanzó de fase.`,
             variant: 'destructive',
           });
-          return; // Stop the process
+          return;
         }
       }
     }
@@ -108,7 +107,6 @@ export default function GameBoard({ gameId }: { gameId: string }) {
       const { playerId } = player;
       const isCloser = playerId === closerPlayerId;
       const progress = roundInputs[playerId];
-      // The closer always advances. Others advance if their switch is checked.
       const didAdvance = isCloser || progress.advanced;
       
       const roundScore = isCloser ? 0 : (Number(progress.score) || 0);
@@ -150,15 +148,12 @@ export default function GameBoard({ gameId }: { gameId: string }) {
 
     if (playersCompletingPhase10.length > 0) {
       if (game.gameMode === 'points') {
-        // If one or more players finish, the one with the lowest score among the finishers wins.
         winner = playersCompletingPhase10.sort((a, b) => a.totalScore - b.totalScore)[0];
       } else { // 'no_points' mode
         const winnerIsCloser = playersCompletingPhase10.some(p => p.playerId === closerPlayerId);
         if (winnerIsCloser) {
-            // If the person who closed the round is among the finishers, they win.
             winner = newPlayerStates.find(p => p.playerId === closerPlayerId);
         } else {
-            // If the closer didn't finish, the first finisher in the list wins (can be refined).
             winner = playersCompletingPhase10[0];
         }
       }
