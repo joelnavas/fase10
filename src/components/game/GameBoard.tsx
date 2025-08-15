@@ -84,10 +84,9 @@ export default function GameBoard({ gameId }: { gameId: string }) {
 
     // Validation logic
     for (const player of game.players) {
-      if (player.id === closerId) continue; // Skip the closer
-
       const input = roundInputs[player.id];
-      if (input.advanced && (input.score === '' || isNaN(Number(input.score)))) {
+      // A player who advanced must have a score, unless they are the one closing the round.
+      if (input.advanced && player.id !== closerId && (input.score === '' || isNaN(Number(input.score)))) {
         toast({
           title: 'Faltan Puntos',
           description: `Por favor, introduce los puntos para ${player.name} que también avanzó de fase.`,
@@ -107,6 +106,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
       const { playerId } = player;
       const isCloser = playerId === closerPlayerId;
       const progress = roundInputs[playerId];
+      // The closer always advances. Others advance if their switch is checked.
       const didAdvance = isCloser || progress.advanced;
       
       const roundScore = isCloser ? 0 : (Number(progress.score) || 0);
@@ -148,13 +148,16 @@ export default function GameBoard({ gameId }: { gameId: string }) {
 
     if (playersCompletingPhase10.length > 0) {
       if (game.gameMode === 'points') {
+        // If one or more players finish, the one with the lowest score among the finishers wins.
         winner = playersCompletingPhase10.sort((a, b) => a.totalScore - b.totalScore)[0];
-      } else {
+      } else { // 'no_points' mode
         const winnerIsCloser = playersCompletingPhase10.some(p => p.playerId === closerPlayerId);
         if (winnerIsCloser) {
+            // If the person who closed the round is among the finishers, they win.
             winner = newPlayerStates.find(p => p.playerId === closerPlayerId);
         } else {
-             winner = playersCompletingPhase10.sort((a, b) => a.totalScore - b.totalScore)[0];
+            // If the closer didn't finish, the finisher with the lowest score wins.
+            winner = playersCompletingPhase10.sort((a, b) => a.totalScore - b.totalScore)[0];
         }
       }
     }
