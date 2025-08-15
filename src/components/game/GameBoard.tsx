@@ -46,8 +46,6 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     }
     setRoundInputs(initialState);
     setIsRoundOver(false);
-    // Do not reset winner dialog on re-initialization
-    // setShowWinnerDialog(false); 
     advancementOrder.current = [];
   }, []);
 
@@ -69,9 +67,28 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     setRoundInputs(prev => {
         const newState = { ...prev };
         const oldState = prev[playerId] || { advanced: false };
-        newState[playerId] = { score, advanced };
 
-        // Track advancement order
+        if (game?.gameMode === 'points') {
+            // In points mode, only one player can advance (the closer)
+            if (advanced) {
+                // Deselect any other advanced player
+                for (const pid in newState) {
+                    if (pid !== playerId) {
+                        newState[pid] = { ...newState[pid], advanced: false };
+                    }
+                }
+                // Set score to 0 for the closer
+                newState[playerId] = { score: 0, advanced: true };
+            } else {
+                // If unchecking, just update the state
+                newState[playerId] = { ...newState[playerId], advanced: false };
+            }
+        } else {
+            // No-points mode logic
+            newState[playerId] = { score, advanced };
+        }
+
+        // Track advancement order for no-points mode tie-breaking
         if (advanced && !oldState.advanced) {
             advancementOrder.current.push(playerId);
         } else if (!advanced && oldState.advanced) {
@@ -85,11 +102,13 @@ export default function GameBoard({ gameId }: { gameId: string }) {
   const handleEndRound = useCallback(() => {
     if (!game) return;
 
-    // Find who is closing the round
     const closerPlayerId = Object.keys(roundInputs).find(
       (playerId) => roundInputs[playerId].advanced
     );
-    if (!closerPlayerId) return;
+    if (!closerPlayerId) {
+        toast({ title: 'Error', description: 'Nadie ha cerrado la ronda. Debes marcar qué jugador avanzó de fase.', variant: 'destructive' });
+        return;
+    }
 
     const newPlayerStates = game.playerStates.map(player => {
       const progress = roundInputs[player.playerId];
@@ -129,24 +148,19 @@ export default function GameBoard({ gameId }: { gameId: string }) {
 
     if (playersCompletingPhase10.length > 0) {
       if (game.gameMode === 'points') {
-        // Points mode: winner is the one with phase > 10 and lowest score.
         winner = playersCompletingPhase10.sort((a, b) => a.totalScore - b.totalScore)[0];
       } else {
-        // No-points mode logic
         const finalRoundAdvancers = advancements.map(a => a.playerId);
         const potentialWinners = newPlayerStates.filter(p => finalRoundAdvancers.includes(p.playerId) && p.currentPhase > 10);
         
         if (potentialWinners.length === 1) {
-            // Case 1: Only one player reached phase 10+. They win.
             winner = potentialWinners[0];
         } else if (potentialWinners.length > 1) {
             const closerIsPotentialWinner = potentialWinners.some(p => p.playerId === closerPlayerId);
 
             if (closerIsPotentialWinner) {
-                // Case 2: The closer is one of the winners. They win.
                 winner = newPlayerStates.find(p => p.playerId === closerPlayerId);
             } else {
-                // Case 3: Closer is not a winner. Find the winner by advancement order.
                 const orderedPotentialWinnerIds = advancements
                     .filter(adv => potentialWinners.some(p => p.playerId === adv.playerId))
                     .map(adv => adv.playerId);
@@ -155,7 +169,6 @@ export default function GameBoard({ gameId }: { gameId: string }) {
                     const winnerId = orderedPotentialWinnerIds[0];
                     winner = newPlayerStates.find(p => p.playerId === winnerId);
                 } else {
-                     // Fallback, should not happen if logic is correct
                     winner = potentialWinners.sort((a,b) => a.totalScore - b.totalScore)[0];
                 }
             }
@@ -225,7 +238,6 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     setGame(updatedGame);
     updateGame(updatedGame);
     
-    // Add player to current round inputs
     setRoundInputs(prev => ({
       ...prev,
       [newPlayer.id]: { score: 0, advanced: false },
@@ -296,6 +308,8 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     );
   }
   
+  const anyPlayerAdvanced = Object.values(roundInputs).some(input => input.advanced);
+
   return (
     <div className="space-y-8">
        <AddPlayerDialog
@@ -356,23 +370,34 @@ export default function GameBoard({ gameId }: { gameId: string }) {
             </Button>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {game.players.map(p => {
-                const playerState = game.playerStates.find(ps => ps.playerId === p.id);
-                if (!playerState) return null;
-                return (
-                    <PlayerCard
-                        key={playerState.playerId}
-                        player={playerState}
-                        gameMode={game.gameMode}
-                        roundInputs={roundInputs[playerState.playerId]}
-                        onChange={(score, advanced) => handlePlayerInputChange(playerState.playerId, score, advanced)}
-                        onEndRound={() => handleEndRound()}
-                        isCurrentTurn={playerState.playerId === game.currentPlayerTurnId}
-                    />
-                )
-            })}
-        </div>
+        <>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {game.players.map(p => {
+                    const playerState = game.playerStates.find(ps => ps.playerId === p.id);
+                    if (!playerState) return null;
+                    return (
+                        <PlayerCard
+                            key={playerState.playerId}
+                            player={playerState}
+                            gameMode={game.gameMode}
+                            roundInputs={roundInputs[playerState.playerId]}
+                            onChange={(score, advanced) => handlePlayerInputChange(playerState.playerId, score, advanced)}
+                            isCurrentTurn={playerState.playerId === game.currentPlayerTurnId}
+                        />
+                    )
+                })}
+            </div>
+            <div className="flex justify-center mt-6">
+                <Button
+                    size="lg"
+                    onClick={handleEndRound}
+                    disabled={!anyPlayerAdvanced}
+                >
+                    <Play className="mr-2 h-5 w-5" />
+                    Cerrar Ronda
+                </Button>
+            </div>
+        </>
       )}
 
       <Leaderboard 

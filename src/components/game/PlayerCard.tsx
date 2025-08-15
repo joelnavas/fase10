@@ -5,8 +5,6 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
-import { Button } from '@/components/ui/button';
-import { Check } from 'lucide-react';
 import { Badge } from '../ui/badge';
 import type { RoundInputs } from './GameBoard';
 import { cn } from '@/lib/utils';
@@ -16,11 +14,10 @@ type PlayerCardProps = {
   gameMode: GameMode;
   roundInputs: RoundInputs[string];
   onChange: (score: number | string, advanced: boolean) => void;
-  onEndRound: () => void;
   isCurrentTurn?: boolean;
 };
 
-export default function PlayerCard({ player, gameMode, roundInputs, onChange, onEndRound, isCurrentTurn }: PlayerCardProps) {
+export default function PlayerCard({ player, gameMode, roundInputs, onChange, isCurrentTurn }: PlayerCardProps) {
 
   const handleScoreChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
@@ -28,21 +25,21 @@ export default function PlayerCard({ player, gameMode, roundInputs, onChange, on
   };
 
   const handleAdvancedChange = (checked: boolean) => {
-    const newScore = checked ? 0 : roundInputs.score;
-    onChange(newScore, checked);
+    onChange(roundInputs.score, checked);
   };
   
   if (!roundInputs) {
     return null; 
   }
 
-  const scoreInputDisabled = roundInputs.advanced;
+  // In points mode, score input is disabled only if the player advanced (closed the round)
+  const scoreInputDisabled = gameMode === 'points' && roundInputs.advanced;
 
   return (
     <Card className={cn(
         "flex flex-col transition-all duration-300", 
         isCurrentTurn && 'border-destructive ring-2 ring-destructive',
-        roundInputs.advanced ? 'bg-yellow-100 border-yellow-400 dark:bg-yellow-900/30' : 'bg-card'
+        roundInputs.advanced ? 'bg-primary/10 border-primary' : 'bg-card'
     )}>
       <CardHeader className="p-4">
         <CardTitle className="flex items-start justify-between gap-2">
@@ -84,16 +81,6 @@ export default function PlayerCard({ player, gameMode, roundInputs, onChange, on
           />
         </div>
       </CardContent>
-      <CardFooter className="p-4 pt-0">
-        <Button
-            onClick={onEndRound}
-            disabled={!roundInputs.advanced}
-            className="w-full"
-        >
-            <Check className="mr-2 h-4 w-4" />
-            Cerrar Ronda
-        </Button>
-      </CardFooter>
     </Card>
   );
 }
