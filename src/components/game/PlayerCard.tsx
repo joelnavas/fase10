@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
-import { Check } from 'lucide-react';
+import { Check, Pencil } from 'lucide-react';
 import { Badge } from '../ui/badge';
 import type { RoundInputs } from './GameBoard';
 import { cn } from '@/lib/utils';
@@ -17,10 +17,11 @@ type PlayerCardProps = {
   roundInputs: RoundInputs[string];
   onChange: (score: number | string, advanced: boolean) => void;
   onEndRound: () => void;
+  onEditPhase: () => void;
   isCurrentTurn?: boolean;
 };
 
-export default function PlayerCard({ player, gameMode, roundInputs, onChange, onEndRound, isCurrentTurn }: PlayerCardProps) {
+export default function PlayerCard({ player, gameMode, roundInputs, onChange, onEndRound, onEditPhase, isCurrentTurn }: PlayerCardProps) {
 
   const handleScoreChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
@@ -49,8 +50,11 @@ export default function PlayerCard({ player, gameMode, roundInputs, onChange, on
           <span>{player.name}</span>
           <div className="flex items-center gap-2">
             {isCurrentTurn && <Badge variant="destructive">Turno</Badge>}
-            <Badge variant="secondary" className="text-xl">
-              Fase {player.currentPhase}
+            <Badge variant="secondary" className="text-xl flex items-center gap-1">
+              <span>Fase {player.currentPhase}</span>
+              <Button variant="ghost" size="icon" className="h-5 w-5" onClick={onEditPhase}>
+                <Pencil className="h-3 w-3" />
+              </Button>
             </Badge>
           </div>
         </CardTitle>

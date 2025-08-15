@@ -15,6 +15,7 @@ import { Play, UserPlus } from 'lucide-react';
 import GameStats from './GameStats';
 import WinnerBanner from './WinnerBanner';
 import AddPlayerDialog from './AddPlayerDialog';
+import EditPhaseDialog from './EditPhaseDialog';
 
 export type RoundInputs = {
   [playerId: string]: {
@@ -33,6 +34,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
   const [showWinnerDialog, setShowWinnerDialog] = useState(false);
   const advancementOrder = useRef<string[]>([]);
   const [isAddPlayerDialogOpen, setIsAddPlayerDialogOpen] = useState(false);
+  const [editingPlayer, setEditingPlayer] = useState<PlayerState | null>(null);
 
 
   const initializeRoundState = useCallback((currentGame: Game) => {
@@ -227,6 +229,25 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     });
     setIsAddPlayerDialogOpen(false);
   };
+
+  const handleUpdatePhase = (playerId: string, newPhase: number) => {
+    if (!game) return;
+
+    const updatedPlayerStates = game.playerStates.map(ps => 
+      ps.playerId === playerId ? { ...ps, currentPhase: newPhase } : ps
+    );
+
+    const updatedGame = { ...game, playerStates: updatedPlayerStates };
+    setGame(updatedGame);
+    updateGame(updatedGame);
+
+    toast({
+      title: "Fase Actualizada",
+      description: `La fase de ${updatedPlayerStates.find(p=>p.playerId === playerId)?.name} se actualizó a ${newPhase}.`
+    });
+
+    setEditingPlayer(null);
+  };
   
   if (!isStoreInitialized || !game) {
     return (
@@ -265,6 +286,12 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         open={isAddPlayerDialogOpen}
         onOpenChange={setIsAddPlayerDialogOpen}
         onAddPlayer={handleAddPlayer}
+      />
+      <EditPhaseDialog
+        open={!!editingPlayer}
+        onOpenChange={(isOpen) => !isOpen && setEditingPlayer(null)}
+        player={editingPlayer}
+        onUpdatePhase={handleUpdatePhase}
       />
       <Card>
         <CardHeader>
@@ -319,6 +346,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
                         roundInputs={roundInputs[playerState.playerId]}
                         onChange={(score, advanced) => handlePlayerInputChange(playerState.playerId, score, advanced)}
                         onEndRound={() => handleEndRound(playerState.playerId)}
+                        onEditPhase={() => setEditingPlayer(playerState)}
                         isCurrentTurn={playerState.playerId === game.currentPlayerTurnId}
                     />
                 )
@@ -340,5 +368,3 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     </div>
   );
 }
-
-    
