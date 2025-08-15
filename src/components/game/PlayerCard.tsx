@@ -1,3 +1,4 @@
+
 'use client';
 import type { PlayerState, GameMode } from '@/lib/types';
 import { Card, CardHeader } from '@/components/ui/card';
@@ -7,6 +8,7 @@ import { Switch } from '@/components/ui/switch';
 import { Badge } from '../ui/badge';
 import type { RoundInputs } from './GameBoard';
 import { cn } from '@/lib/utils';
+import { useState, useEffect } from 'react';
 
 type PlayerCardProps = {
   player: PlayerState;
@@ -17,30 +19,43 @@ type PlayerCardProps = {
 };
 
 export default function PlayerCard({ player, gameMode, roundInputs, onChange, isCurrentTurn }: PlayerCardProps) {
+  // Use local state to manage the input value directly, preventing conflicts with parent state updates.
+  const [inputValue, setInputValue] = useState<string | number>('');
+
+  // Sync local state when the parent's state (roundInputs) changes.
+  useEffect(() => {
+    if (roundInputs) {
+      setInputValue(roundInputs.score);
+    }
+  }, [roundInputs]);
+
+  // Handle changes to the input field.
   const handleScoreChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-    // Allow the input to be cleared or to contain a valid number
-    if (value === '') {
-      onChange('', roundInputs.advanced);
-    } else {
-      const score = parseInt(value, 10);
-      if (!isNaN(score)) {
-        onChange(score, roundInputs.advanced);
-      }
+    setInputValue(e.target.value);
+  };
+
+  // When the input loses focus, update the parent state.
+  const handleBlur = () => {
+    const scoreAsNumber = parseInt(String(inputValue), 10);
+    const newScore = isNaN(scoreAsNumber) ? '' : scoreAsNumber;
+    if (newScore !== roundInputs.score) {
+      onChange(newScore, roundInputs.advanced);
     }
   };
 
+  // Handle changes to the "advanced phase" switch.
   const handleAdvancedChange = (checked: boolean) => {
     const newScore = checked ? 0 : '';
-    onChange(newScore, checked);
+    setInputValue(newScore); // Update local state immediately
+    onChange(newScore, checked); // Update parent state
   };
-
+  
   if (!roundInputs) {
     return null;
   }
 
-  // The input is disabled only if the player has advanced (their score must be 0)
-  const scoreInputDisabled = roundInputs.advanced;
+  // The input is disabled ONLY if the player has advanced.
+  const isScoreInputDisabled = roundInputs.advanced;
 
   return (
     <Card
@@ -58,8 +73,8 @@ export default function PlayerCard({ player, gameMode, roundInputs, onChange, is
              {isCurrentTurn && <Badge variant="destructive">Turno</Badge>}
           </div>
           <div className="flex items-center gap-2 text-sm text-muted-foreground flex-shrink-0">
-            <Badge className="bg-yellow-400 text-yellow-900">Fase {player.currentPhase}</Badge>
-            <span className="font-semibold">P: {player.totalScore}</span>
+             <Badge className="bg-yellow-400 text-yellow-900">Fase {player.currentPhase}</Badge>
+             {gameMode === 'points' && <span className="font-semibold">P: {player.totalScore}</span>}
           </div>
         </div>
 
@@ -72,9 +87,10 @@ export default function PlayerCard({ player, gameMode, roundInputs, onChange, is
               <Input
                 id={`score-${player.playerId}`}
                 type="number"
-                value={roundInputs.score}
+                value={inputValue}
                 onChange={handleScoreChange}
-                disabled={scoreInputDisabled}
+                onBlur={handleBlur}
+                disabled={isScoreInputDisabled}
                 placeholder="0"
                 className="h-9"
               />
@@ -95,3 +111,4 @@ export default function PlayerCard({ player, gameMode, roundInputs, onChange, is
     </Card>
   );
 }
+
