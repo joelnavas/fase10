@@ -79,25 +79,29 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     }));
   };
 
+  const handleEndRound = (closerId: string) => {
+    if (!game) return;
+
+    // Validation logic
+    for (const player of game.players) {
+      if (player.id === closerId) continue; // Skip the closer
+
+      const input = roundInputs[player.id];
+      if (input.advanced && (input.score === '' || isNaN(Number(input.score)))) {
+        toast({
+          title: 'Faltan Puntos',
+          description: `Por favor, introduce los puntos para ${player.name} que también avanzó de fase.`,
+          variant: 'destructive',
+        });
+        return; // Stop the process
+      }
+    }
+    setConfirmEndRound({closerId});
+  }
+
   const handleConfirmEndRound = useCallback(() => {
     if (!game || !confirmEndRound) return;
     const closerPlayerId = confirmEndRound.closerId;
-
-    // Validate inputs
-    for (const p of game.players) {
-        const playerId = p.id;
-        const input = roundInputs[playerId];
-        // Score is not required for the closer, as it's 0.
-        if (playerId !== closerPlayerId && game.gameMode === 'points' && (input.score === '' || isNaN(Number(input.score)))) {
-            toast({
-                title: 'Error de Puntuación',
-                description: `Por favor, introduce un puntaje válido para ${p.name}.`,
-                variant: 'destructive',
-            });
-            setConfirmEndRound(null);
-            return;
-        }
-    }
 
     const newPlayerStates = game.playerStates.map(player => {
       const { playerId } = player;
@@ -377,7 +381,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
                             gameMode={game.gameMode}
                             roundInputs={roundInputs[playerState.playerId]}
                             onInputChange={handlePlayerInputChange}
-                            onCloseRound={() => setConfirmEndRound({closerId: playerState.playerId})}
+                            onCloseRound={() => handleEndRound(playerState.playerId)}
                             isCurrentTurn={playerState.playerId === game.currentPlayerTurnId}
                         />
                     )
@@ -400,5 +404,3 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     </div>
   );
 }
-
-    
