@@ -1,7 +1,7 @@
 
 'use client';
 import type { PlayerState, GameMode } from '@/lib/types';
-import { Card, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -22,18 +22,25 @@ export default function PlayerCard({ player, gameMode, roundInputs, onChange, is
 
   const handleScoreChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
-    onChange(value, roundInputs.advanced);
+    // Allow empty string for clearing input, otherwise parse as number
+    const score = value === '' ? '' : Number(value);
+    if (!isNaN(score as number)) {
+        onChange(score, roundInputs.advanced);
+    }
   };
 
   const handleAdvancedChange = (checked: boolean) => {
-    onChange(roundInputs.score, checked);
+    // When a player advances, their score for the round is 0.
+    const newScore = checked ? 0 : roundInputs.score;
+    onChange(newScore, checked);
   };
   
   if (!roundInputs) {
     return null; 
   }
 
-  const scoreInputDisabled = gameMode === 'points' && !roundInputs.advanced;
+  // The input is disabled only if the player has advanced (their score must be 0)
+  const scoreInputDisabled = roundInputs.advanced;
 
   return (
     <Card className={cn(
@@ -47,7 +54,7 @@ export default function PlayerCard({ player, gameMode, roundInputs, onChange, is
               <span className="truncate" title={player.name}>{player.name}</span>
             </CardTitle>
             <div className='flex items-center gap-2 text-sm text-muted-foreground flex-shrink-0'>
-              {isCurrentTurn && <Badge variant="destructive">Turno</Badge>}
+               {isCurrentTurn && <Badge variant="destructive">Turno</Badge>}
               <Badge className="bg-yellow-400 text-yellow-900">Fase {player.currentPhase}</Badge>
               <span className="font-semibold">P: {player.totalScore}</span>
             </div>
@@ -83,3 +90,4 @@ export default function PlayerCard({ player, gameMode, roundInputs, onChange, is
     </Card>
   );
 }
+
