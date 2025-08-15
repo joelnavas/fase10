@@ -39,7 +39,7 @@ export default function NewGameForm() {
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      gameMode: 'points',
+      gameMode: 'no_points',
       players: [{ name: '' }, { name: '' }],
     },
   });

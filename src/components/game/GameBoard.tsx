@@ -11,10 +11,7 @@ import Leaderboard from './Leaderboard';
 import PlayerCard from './PlayerCard';
 import WinnerDialog from './WinnerDialog';
 import { useToast } from '@/hooks/use-toast';
-import { BrainCircuit, Play, Check } from 'lucide-react';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { runFlow } from '@genkit-ai/next/client';
-import { suggestionFlow } from '@/ai/flows/phase-master';
+import { Play } from 'lucide-react';
 import GameStats from './GameStats';
 import WinnerBanner from './WinnerBanner';
 
@@ -31,8 +28,6 @@ export default function GameBoard({ gameId }: { gameId: string }) {
   const [game, setGame] = useState<Game | null>(null);
   const [roundInputs, setRoundInputs] = useState<RoundInputs>({});
   const { toast } = useToast();
-  const [aiSuggestion, setAiSuggestion] = useState<string | null>(null);
-  const [isAiLoading, setIsAiLoading] = useState(false);
   const [isRoundOver, setIsRoundOver] = useState(false);
   const [showWinnerDialog, setShowWinnerDialog] = useState(false);
   const advancementOrder = useRef<string[]>([]);
@@ -47,7 +42,6 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     }
     setRoundInputs(initialState);
     setIsRoundOver(false);
-    setAiSuggestion(null);
     setShowWinnerDialog(false);
     advancementOrder.current = [];
   }, []);
@@ -191,33 +185,6 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     initializeRoundState(game);
   };
   
-  const handleGetSuggestion = async (playerId: string) => {
-    if (!game) return;
-    const player = game.playerStates.find(p => p.playerId === playerId);
-    if (!player) return;
-
-    setIsAiLoading(true);
-    setAiSuggestion(null);
-
-    try {
-        const otherPlayers = game.playerStates
-            .filter(p => p.playerId !== playerId)
-            .map(p => ({ phase: p.currentPhase, score: p.totalScore }));
-
-        const result = await runFlow(suggestionFlow, {
-            playerPhase: player.currentPhase,
-            playerScore: player.totalScore,
-            otherPlayers,
-        });
-        setAiSuggestion(result);
-    } catch (error) {
-        console.error("AI suggestion error:", error);
-        toast({ title: "Error", description: "Could not get AI suggestion.", variant: "destructive" });
-    } finally {
-        setIsAiLoading(false);
-    }
-  };
-
   if (!isStoreInitialized || !game) {
     return (
         <div className="flex flex-col items-center justify-center h-full text-center">
@@ -263,16 +230,6 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         </CardHeader>
       </Card>
       
-      {aiSuggestion && (
-        <Alert>
-            <BrainCircuit className="h-4 w-4" />
-            <AlertTitle>AI Suggestion</AlertTitle>
-            <AlertDescription>
-                {aiSuggestion}
-            </AlertDescription>
-        </Alert>
-      )}
-      
       {isRoundOver ? (
         <Card className="text-center p-6">
             <CardTitle className="text-2xl font-headline">Resultados de la Ronda {game.currentRound - 1}</CardTitle>
@@ -304,8 +261,6 @@ export default function GameBoard({ gameId }: { gameId: string }) {
                         roundInputs={roundInputs[playerState.playerId]}
                         onChange={(score, advanced) => handlePlayerInputChange(playerState.playerId, score, advanced)}
                         onEndRound={() => handleEndRound(playerState.playerId)}
-                        onGetSuggestion={() => handleGetSuggestion(playerState.playerId)}
-                        isAiLoading={isAiLoading}
                         isCurrentTurn={playerState.playerId === game.currentPlayerTurnId}
                     />
                 )

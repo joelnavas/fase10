@@ -48,12 +48,12 @@ export default function Leaderboard({ players, playerStates, gameMode, currentPl
 
   const getPhaseDisplay = (playerState: PlayerState) => {
     if (winner && winner.playerId === playerState.playerId) {
-        return <Badge>Ganador</Badge>;
+        return <Badge className="text-base">Ganador</Badge>;
     }
     if (playerState.currentPhase > 10) {
-        return 'Finalizó';
+        return <span className="text-lg font-semibold">Finalizó</span>;
     }
-    return playerState.currentPhase;
+    return <span className="text-lg font-bold">{playerState.currentPhase}</span>;
   };
 
   return (

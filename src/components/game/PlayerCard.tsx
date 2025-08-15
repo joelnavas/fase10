@@ -5,9 +5,10 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
-import { BrainCircuit, Loader2, Check } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { Badge } from '../ui/badge';
 import type { RoundInputs } from './GameBoard';
+import { cn } from '@/lib/utils';
 
 type PlayerCardProps = {
   player: PlayerState;
@@ -15,12 +16,10 @@ type PlayerCardProps = {
   roundInputs: RoundInputs[string];
   onChange: (score: number | string, advanced: boolean) => void;
   onEndRound: () => void;
-  onGetSuggestion?: () => void;
-  isAiLoading?: boolean;
   isCurrentTurn?: boolean;
 };
 
-export default function PlayerCard({ player, gameMode, roundInputs, onChange, onEndRound, onGetSuggestion, isAiLoading, isCurrentTurn }: PlayerCardProps) {
+export default function PlayerCard({ player, gameMode, roundInputs, onChange, onEndRound, isCurrentTurn }: PlayerCardProps) {
 
   const handleScoreChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
@@ -39,23 +38,29 @@ export default function PlayerCard({ player, gameMode, roundInputs, onChange, on
   const scoreInputDisabled = roundInputs.advanced;
 
   return (
-    <Card className={`flex flex-col ${isCurrentTurn ? 'border-destructive ring-2 ring-destructive' : ''}`}>
-      <CardHeader>
+    <Card className={cn(
+        "flex flex-col transition-colors", 
+        isCurrentTurn && 'border-destructive ring-2 ring-destructive',
+        roundInputs.advanced && 'bg-yellow-100 border-yellow-400 dark:bg-yellow-900/30'
+    )}>
+      <CardHeader className="p-3">
         <CardTitle className="flex items-center justify-between">
-          {player.name}
+          <span>{player.name}</span>
           <div className="flex items-center gap-2">
             {isCurrentTurn && <Badge variant="destructive">Turno</Badge>}
-            <Badge variant="secondary">Fase {player.currentPhase}</Badge>
+            <Badge variant="secondary" className="text-xl">
+              {player.currentPhase}
+            </Badge>
           </div>
         </CardTitle>
         <CardDescription>
-          Puntaje Total: {player.totalScore}
+          Puntaje: {player.totalScore}
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex-grow space-y-4">
+      <CardContent className="flex-grow space-y-3 p-3">
         {gameMode === 'points' && (
-          <div className="space-y-2">
-            <Label htmlFor={`score-${player.playerId}`}>Puntos de la Ronda</Label>
+          <div className="space-y-1">
+            <Label htmlFor={`score-${player.playerId}`} className="text-xs">Puntos Ronda</Label>
             <Input
               id={`score-${player.playerId}`}
               type="number"
@@ -63,12 +68,13 @@ export default function PlayerCard({ player, gameMode, roundInputs, onChange, on
               onChange={handleScoreChange}
               disabled={scoreInputDisabled}
               placeholder="0"
+              className="h-8"
             />
           </div>
         )}
-        <div className="flex items-center justify-between rounded-lg border p-3">
+        <div className="flex items-center justify-between rounded-lg border p-2 bg-background/50">
           <Label htmlFor={`advanced-${player.playerId}`} className="font-semibold">
-            ¿Avanzó de fase?
+            ¿Avanzó?
           </Label>
           <Switch
             id={`advanced-${player.playerId}`}
@@ -77,26 +83,15 @@ export default function PlayerCard({ player, gameMode, roundInputs, onChange, on
           />
         </div>
       </CardContent>
-      <CardFooter className="flex flex-col gap-2 pt-4">
+      <CardFooter className="p-3 pt-0">
         <Button
             onClick={onEndRound}
             disabled={!roundInputs.advanced}
-            className="w-full"
+            className="w-full h-9"
         >
             <Check className="mr-2 h-4 w-4" />
             Cerrar Ronda
         </Button>
-        {onGetSuggestion && gameMode === 'points' && (
-             <Button
-                variant="outline"
-                className="w-full"
-                onClick={onGetSuggestion}
-                disabled={isAiLoading}
-             >
-                {isAiLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <BrainCircuit className="mr-2 h-4 w-4" />}
-                Sugerencia IA
-             </Button>
-        )}
       </CardFooter>
     </Card>
   );

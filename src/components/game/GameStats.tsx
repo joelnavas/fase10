@@ -21,7 +21,7 @@ export default function GameStats({ game }: GameStatsProps) {
     const phaseStats: PhaseStats = useMemo(() => {
         const stats: PhaseStats = {};
 
-        // Initialize stats for all players
+        // Initialize stats for all players and phases
         for (const player of game.players) {
             stats[player.id] = {};
             for (let i = 1; i <= 10; i++) {
@@ -29,37 +29,23 @@ export default function GameStats({ game }: GameStatsProps) {
             }
         }
 
-        // Determine the number of rounds played
-        const roundsPlayed = game.status === 'finished' ? game.currentRound - 1 : game.currentRound;
-
-        for (let round = 1; round < roundsPlayed; round++) {
-            for (const playerState of game.playerStates) {
-                // Find the state of the player *before* this round started.
-                // The progress entry for round `r` shows the results of that round.
-                // The phase a player is in for round `r` is the phase they had *after* round `r-1`.
-                if (round === 1) {
-                    stats[playerState.playerId][1]++;
-                } else {
-                    const progressAtPreviousRound = playerState.progress.find(p => p.roundNumber === round - 1);
-                    if (progressAtPreviousRound) {
-                        const phaseForCurrentRound = progressAtPreviousRound.phase + (progressAtPreviousRound.advanced ? 1 : 0);
-                        if (phaseForCurrentRound <= 10 && stats[playerState.playerId][phaseForCurrentRound] !== undefined) {
-                            stats[playerState.playerId][phaseForCurrentRound]++;
-                        }
+        // Iterate through each player's progress history
+        for (const playerState of game.playerStates) {
+            // Count round 1 as one round in phase 1
+            if (stats[playerState.playerId]?.[1] !== undefined) {
+                 stats[playerState.playerId][1]++;
+            }
+           
+            // Count rounds based on progress entries
+            playerState.progress.forEach((entry, index) => {
+                const nextPhase = entry.phase + (entry.advanced ? 1 : 0);
+                if (index < playerState.progress.length) {
+                    if (stats[playerState.playerId]?.[nextPhase] !== undefined) {
+                        stats[playerState.playerId][nextPhase]++;
                     }
                 }
-            }
+            });
         }
-        
-        // Add stats for the current ongoing round if the game is not finished
-        if (game.status === 'ongoing') {
-             for (const playerState of game.playerStates) {
-                if(playerState.currentPhase <= 10 && stats[playerState.playerId][playerState.currentPhase] !== undefined) {
-                    stats[playerState.playerId][playerState.currentPhase]++;
-                }
-             }
-        }
-
 
         return stats;
 
