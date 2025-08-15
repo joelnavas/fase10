@@ -82,7 +82,7 @@ export default function PlayerCard({ player, gameMode, roundInputs, onChange, is
             )}
             <div className="flex items-center justify-between rounded-lg border p-3 bg-background/50">
               <Label htmlFor={`advanced-${player.playerId}`} className="font-semibold">
-                ¿Avanzó de fase?
+                Cerró la ronda?
               </Label>
               <Switch
                 id={`advanced-${player.playerId}`}
