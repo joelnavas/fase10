@@ -30,6 +30,7 @@ export default function PlayerCard({ player, gameMode, roundInputs, onChange, is
   };
   
   useEffect(() => {
+    // Si un jugador avanza (cierra la ronda), su puntaje para esa ronda es 0.
     if (gameMode === 'points' && roundInputs.advanced) {
       if (roundInputs.score !== 0) {
         onChange(0, true);
@@ -41,8 +42,8 @@ export default function PlayerCard({ player, gameMode, roundInputs, onChange, is
     return null; 
   }
 
-  // The score input should be DISABLED only for the player who advanced.
-  // It should be ENABLED for everyone else.
+  // El campo de puntos se deshabilita ÚNICAMENTE para el jugador que avanzó de fase (cerró la ronda).
+  // Para todos los demás, debe estar habilitado para ingresar el puntaje de su mano.
   const scoreInputDisabled = roundInputs.advanced;
 
 
@@ -52,13 +53,13 @@ export default function PlayerCard({ player, gameMode, roundInputs, onChange, is
         isCurrentTurn && 'border-destructive ring-2 ring-destructive',
         roundInputs.advanced ? 'bg-primary/20 border-primary' : 'bg-card'
     )}>
-      <CardHeader className="p-4 space-y-3">
+      <CardHeader className="p-4 space-y-3 flex-grow">
         <div className="flex justify-between items-center gap-2">
             <CardTitle className="text-lg font-semibold flex items-center gap-2 flex-grow min-w-0">
               <span className="truncate" title={player.name}>{player.name}</span>
-              {isCurrentTurn && <Badge variant="destructive">Turno</Badge>}
             </CardTitle>
             <div className='flex items-center gap-2 text-sm text-muted-foreground flex-shrink-0'>
+              {isCurrentTurn && <Badge variant="destructive">Turno</Badge>}
               <Badge className="bg-yellow-400 text-yellow-900">Fase {player.currentPhase}</Badge>
               <span className="font-semibold">P: {player.totalScore}</span>
             </div>
