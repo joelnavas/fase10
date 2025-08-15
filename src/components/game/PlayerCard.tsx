@@ -26,21 +26,14 @@ export default function PlayerCard({ player, gameMode, roundInputs, onChange, is
   };
 
   const handleAdvancedChange = (checked: boolean) => {
-    // When the switch changes, we pass the new `advanced` state.
-    // If the player is no longer advancing, clear their score for this round.
     const newScore = checked ? roundInputs.score : '';
     onChange(newScore, checked);
   };
   
-  useEffect(() => {
-    // This effect is no longer needed with the new logic.
-  }, []);
-
   if (!roundInputs) {
     return null; 
   }
 
-  // New logic: The score input is ONLY enabled if the player advanced.
   const scoreInputDisabled = !roundInputs.advanced;
 
   return (
@@ -67,7 +60,8 @@ export default function PlayerCard({ player, gameMode, roundInputs, onChange, is
                 <Label htmlFor={`score-${player.playerId}`} className="text-xs">Puntos de la Ronda</Label>
                 <Input
                   id={`score-${player.playerId}`}
-                  type="number"
+                  type="text"
+                  inputMode="numeric"
                   value={roundInputs.score}
                   onChange={handleScoreChange}
                   disabled={scoreInputDisabled}
