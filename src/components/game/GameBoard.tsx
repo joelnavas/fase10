@@ -11,11 +11,11 @@ import Leaderboard from './Leaderboard';
 import PlayerCard from './PlayerCard';
 import WinnerDialog from './WinnerDialog';
 import { useToast } from '@/hooks/use-toast';
-import { Play, UserPlus } from 'lucide-react';
+import { Play, UserPlus, Pencil } from 'lucide-react';
 import GameStats from './GameStats';
 import WinnerBanner from './WinnerBanner';
 import AddPlayerDialog from './AddPlayerDialog';
-import EditPhaseDialog from './EditPhaseDialog';
+import CorrectionDialog from './CorrectionDialog';
 
 export type RoundInputs = {
   [playerId: string]: {
@@ -34,7 +34,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
   const [showWinnerDialog, setShowWinnerDialog] = useState(false);
   const advancementOrder = useRef<string[]>([]);
   const [isAddPlayerDialogOpen, setIsAddPlayerDialogOpen] = useState(false);
-  const [editingPlayer, setEditingPlayer] = useState<PlayerState | null>(null);
+  const [isCorrectionDialogOpen, setIsCorrectionDialogOpen] = useState(false);
 
 
   const initializeRoundState = useCallback((currentGame: Game) => {
@@ -46,7 +46,8 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     }
     setRoundInputs(initialState);
     setIsRoundOver(false);
-    setShowWinnerDialog(false);
+    // Do not reset winner dialog on re-initialization
+    // setShowWinnerDialog(false); 
     advancementOrder.current = [];
   }, []);
 
@@ -55,7 +56,9 @@ export default function GameBoard({ gameId }: { gameId: string }) {
       const loadedGame = getGameById(gameId);
       if (loadedGame) {
         setGame(loadedGame);
-        initializeRoundState(loadedGame);
+        if (loadedGame.status !== 'finished') {
+          initializeRoundState(loadedGame);
+        }
       } else {
         router.push('/');
       }
@@ -79,8 +82,14 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     });
   };
 
-  const handleEndRound = useCallback((closerPlayerId: string) => {
+  const handleEndRound = useCallback(() => {
     if (!game) return;
+
+    // Find who is closing the round
+    const closerPlayerId = Object.keys(roundInputs).find(
+      (playerId) => roundInputs[playerId].advanced
+    );
+    if (!closerPlayerId) return;
 
     const newPlayerStates = game.playerStates.map(player => {
       const progress = roundInputs[player.playerId];
@@ -159,7 +168,6 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         setShowWinnerDialog(true);
     }
 
-
     const currentPlayerIndex = game.players.findIndex(p => p.id === game.currentPlayerTurnId);
     const nextPlayerIndex = (currentPlayerIndex + 1) % game.players.length;
     const nextPlayerTurnId = game.players[nextPlayerIndex].id;
@@ -230,23 +238,31 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     setIsAddPlayerDialogOpen(false);
   };
 
-  const handleUpdatePhase = (playerId: string, newPhase: number) => {
+  const handleCorrection = (playerId: string, newPhase: number, newScore?: number) => {
     if (!game) return;
 
-    const updatedPlayerStates = game.playerStates.map(ps => 
-      ps.playerId === playerId ? { ...ps, currentPhase: newPhase } : ps
-    );
+    const updatedPlayerStates = game.playerStates.map(ps => {
+      if (ps.playerId === playerId) {
+        return {
+          ...ps,
+          currentPhase: newPhase,
+          totalScore: newScore !== undefined ? newScore : ps.totalScore,
+        };
+      }
+      return ps;
+    });
 
     const updatedGame = { ...game, playerStates: updatedPlayerStates };
     setGame(updatedGame);
     updateGame(updatedGame);
 
+    const playerName = updatedGame.players.find(p => p.id === playerId)?.name;
     toast({
-      title: "Fase Actualizada",
-      description: `La fase de ${updatedPlayerStates.find(p=>p.playerId === playerId)?.name} se actualizó a ${newPhase}.`
+      title: "Datos Corregidos",
+      description: `Se han actualizado los datos para ${playerName}.`
     });
 
-    setEditingPlayer(null);
+    setIsCorrectionDialogOpen(false);
   };
   
   if (!isStoreInitialized || !game) {
@@ -258,11 +274,11 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     );
   }
   
-  if (game.status === 'finished' && game.winner) {
-    if (showWinnerDialog) {
-        return <WinnerDialog winner={game.winner} gameMode={game.gameMode} />;
-    }
+  if (showWinnerDialog && game.status === 'finished' && game.winner) {
+      return <WinnerDialog winner={game.winner} gameMode={game.gameMode} onDismiss={() => setShowWinnerDialog(false)} />;
+  }
 
+  if (game.status === 'finished' && game.winner) {
     return (
       <div className="space-y-8">
         <WinnerBanner winner={game.winner} gameMode={game.gameMode} />
@@ -287,11 +303,11 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         onOpenChange={setIsAddPlayerDialogOpen}
         onAddPlayer={handleAddPlayer}
       />
-      <EditPhaseDialog
-        open={!!editingPlayer}
-        onOpenChange={(isOpen) => !isOpen && setEditingPlayer(null)}
-        player={editingPlayer}
-        onUpdatePhase={handleUpdatePhase}
+      <CorrectionDialog
+        open={isCorrectionDialogOpen}
+        onOpenChange={setIsCorrectionDialogOpen}
+        game={game}
+        onCorrect={handleCorrection}
       />
       <Card>
         <CardHeader>
@@ -306,10 +322,16 @@ export default function GameBoard({ gameId }: { gameId: string }) {
               </CardDescription>
             </div>
             {game.status === 'ongoing' && !isRoundOver && (
-              <Button variant="outline" onClick={() => setIsAddPlayerDialogOpen(true)}>
-                <UserPlus className="mr-2 h-4 w-4" />
-                Agregar Jugador
-              </Button>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <Button variant="outline" onClick={() => setIsAddPlayerDialogOpen(true)}>
+                  <UserPlus className="mr-2 h-4 w-4" />
+                  Agregar Jugador
+                </Button>
+                <Button variant="outline" onClick={() => setIsCorrectionDialogOpen(true)}>
+                  <Pencil className="mr-2 h-4 w-4" />
+                  Corregir Datos
+                </Button>
+              </div>
             )}
           </div>
         </CardHeader>
@@ -345,8 +367,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
                         gameMode={game.gameMode}
                         roundInputs={roundInputs[playerState.playerId]}
                         onChange={(score, advanced) => handlePlayerInputChange(playerState.playerId, score, advanced)}
-                        onEndRound={() => handleEndRound(playerState.playerId)}
-                        onEditPhase={() => setEditingPlayer(playerState)}
+                        onEndRound={() => handleEndRound()}
                         isCurrentTurn={playerState.playerId === game.currentPlayerTurnId}
                     />
                 )

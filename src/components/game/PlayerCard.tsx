@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
-import { Check, Pencil } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { Badge } from '../ui/badge';
 import type { RoundInputs } from './GameBoard';
 import { cn } from '@/lib/utils';
@@ -17,11 +17,10 @@ type PlayerCardProps = {
   roundInputs: RoundInputs[string];
   onChange: (score: number | string, advanced: boolean) => void;
   onEndRound: () => void;
-  onEditPhase: () => void;
   isCurrentTurn?: boolean;
 };
 
-export default function PlayerCard({ player, gameMode, roundInputs, onChange, onEndRound, onEditPhase, isCurrentTurn }: PlayerCardProps) {
+export default function PlayerCard({ player, gameMode, roundInputs, onChange, onEndRound, isCurrentTurn }: PlayerCardProps) {
 
   const handleScoreChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
@@ -41,28 +40,25 @@ export default function PlayerCard({ player, gameMode, roundInputs, onChange, on
 
   return (
     <Card className={cn(
-        "flex flex-col transition-colors", 
+        "flex flex-col transition-all duration-300", 
         isCurrentTurn && 'border-destructive ring-2 ring-destructive',
-        roundInputs.advanced && 'bg-yellow-100 border-yellow-400 dark:bg-yellow-900/30'
+        roundInputs.advanced ? 'bg-yellow-100 border-yellow-400 dark:bg-yellow-900/30' : 'bg-card'
     )}>
-      <CardHeader className="p-3">
-        <CardTitle className="flex items-center justify-between">
-          <span>{player.name}</span>
+      <CardHeader className="p-4">
+        <CardTitle className="flex items-start justify-between gap-2">
+          <span className="font-semibold text-lg">{player.name}</span>
           <div className="flex items-center gap-2">
             {isCurrentTurn && <Badge variant="destructive">Turno</Badge>}
-            <Badge variant="secondary" className="text-xl flex items-center gap-1">
-              <span>Fase {player.currentPhase}</span>
-              <Button variant="ghost" size="icon" className="h-5 w-5" onClick={onEditPhase}>
-                <Pencil className="h-3 w-3" />
-              </Button>
-            </Badge>
           </div>
         </CardTitle>
         <CardDescription>
           Puntaje: {player.totalScore}
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex-grow space-y-3 p-3">
+      <CardContent className="flex-grow p-4 pt-0 space-y-3">
+        <div className="text-center bg-muted p-2 rounded-lg">
+            <p className="text-2xl font-bold text-primary">Fase {player.currentPhase}</p>
+        </div>
         {gameMode === 'points' && (
           <div className="space-y-1">
             <Label htmlFor={`score-${player.playerId}`} className="text-xs">Puntos Ronda</Label>
@@ -73,13 +69,13 @@ export default function PlayerCard({ player, gameMode, roundInputs, onChange, on
               onChange={handleScoreChange}
               disabled={scoreInputDisabled}
               placeholder="0"
-              className="h-8"
+              className="h-9"
             />
           </div>
         )}
-        <div className="flex items-center justify-between rounded-lg border p-2 bg-background/50">
+        <div className="flex items-center justify-between rounded-lg border p-3 bg-background/50">
           <Label htmlFor={`advanced-${player.playerId}`} className="font-semibold">
-            ¿Avanzó?
+            ¿Avanzó de fase?
           </Label>
           <Switch
             id={`advanced-${player.playerId}`}
@@ -88,11 +84,11 @@ export default function PlayerCard({ player, gameMode, roundInputs, onChange, on
           />
         </div>
       </CardContent>
-      <CardFooter className="p-3 pt-0">
+      <CardFooter className="p-4 pt-0">
         <Button
             onClick={onEndRound}
             disabled={!roundInputs.advanced}
-            className="w-full h-9"
+            className="w-full"
         >
             <Check className="mr-2 h-4 w-4" />
             Cerrar Ronda

@@ -3,22 +3,25 @@
 import type { PlayerState, GameMode } from '@/lib/types';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Crown, Home, PlusCircle } from 'lucide-react';
+import { Crown, PartyPopper } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 type WinnerDialogProps = {
   winner: PlayerState;
   gameMode: GameMode;
+  onDismiss: () => void;
 };
 
-export default function WinnerDialog({ winner, gameMode }: WinnerDialogProps) {
+export default function WinnerDialog({ winner, gameMode, onDismiss }: WinnerDialogProps) {
   const router = useRouter();
 
   return (
-    <Dialog open={true}>
-      <DialogContent className="sm:max-w-md text-center" onPointerDownOutside={(e) => e.preventDefault()}>
+    <Dialog open={true} onOpenChange={(isOpen) => !isOpen && onDismiss()}>
+      <DialogContent className="sm:max-w-md text-center">
         <DialogHeader className="items-center">
-            <Crown className="w-20 h-20 text-yellow-400" />
+            <div className="mx-auto bg-yellow-400/20 p-4 rounded-full w-fit">
+                <Crown className="w-16 h-16 text-yellow-500" />
+            </div>
             <DialogTitle className="text-3xl font-bold mt-4 font-headline">¡Partida Finalizada!</DialogTitle>
             <DialogDescription className="text-lg">
                 El ganador es...
@@ -30,14 +33,10 @@ export default function WinnerDialog({ winner, gameMode }: WinnerDialogProps) {
                 <p className="text-xl text-muted-foreground mt-2">con un puntaje final de {winner.totalScore}!</p>
             )}
         </div>
-        <DialogFooter className="sm:justify-center gap-2 flex-col sm:flex-row">
-            <Button type="button" variant="secondary" onClick={() => router.push('/')}>
-                <Home className="mr-2 h-4 w-4" />
-                Ir al Inicio
-            </Button>
-            <Button type="button" onClick={() => router.push('/new-game')}>
-                <PlusCircle className="mr-2 h-4 w-4" />
-                Nueva Partida
+        <DialogFooter className="sm:justify-center">
+            <Button type="button" onClick={onDismiss} size="lg">
+                <PartyPopper className="mr-2 h-5 w-5" />
+                Ver Resultados Finales
             </Button>
         </DialogFooter>
       </DialogContent>
