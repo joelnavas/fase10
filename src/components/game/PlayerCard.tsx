@@ -33,7 +33,7 @@ export default function PlayerCard({ player, gameMode, roundInputs, onChange, is
     return null; 
   }
 
-  const scoreInputDisabled = !roundInputs.advanced;
+  const scoreInputDisabled = gameMode === 'points' && !roundInputs.advanced;
 
   return (
     <Card className={cn(
