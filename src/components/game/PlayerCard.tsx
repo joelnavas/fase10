@@ -19,34 +19,27 @@ type PlayerCardProps = {
 };
 
 export default function PlayerCard({ player, gameMode, roundInputs, onChange, isCurrentTurn }: PlayerCardProps) {
-  // Use local state to manage the input value directly, preventing conflicts with parent state updates.
-  const [inputValue, setInputValue] = useState<string | number>('');
+  const [localScore, setLocalScore] = useState<string | number>('');
 
-  // Sync local state when the parent's state (roundInputs) changes.
   useEffect(() => {
     if (roundInputs) {
-      setInputValue(roundInputs.score);
+      setLocalScore(roundInputs.score);
     }
   }, [roundInputs]);
 
-  // Handle changes to the input field.
   const handleScoreChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setInputValue(e.target.value);
-  };
-
-  // When the input loses focus, update the parent state.
-  const handleBlur = () => {
-    const scoreAsNumber = parseInt(String(inputValue), 10);
+    const value = e.target.value;
+    setLocalScore(value); // Update local state immediately
+    const scoreAsNumber = parseInt(value, 10);
     const newScore = isNaN(scoreAsNumber) ? '' : scoreAsNumber;
     if (newScore !== roundInputs.score) {
       onChange(newScore, roundInputs.advanced);
     }
   };
 
-  // Handle changes to the "advanced phase" switch.
   const handleAdvancedChange = (checked: boolean) => {
     const newScore = checked ? 0 : '';
-    setInputValue(newScore); // Update local state immediately
+    setLocalScore(newScore); // Update local state immediately for responsiveness
     onChange(newScore, checked); // Update parent state
   };
   
@@ -54,7 +47,6 @@ export default function PlayerCard({ player, gameMode, roundInputs, onChange, is
     return null;
   }
 
-  // The input is disabled ONLY if the player has advanced.
   const isScoreInputDisabled = roundInputs.advanced;
 
   return (
@@ -87,9 +79,8 @@ export default function PlayerCard({ player, gameMode, roundInputs, onChange, is
               <Input
                 id={`score-${player.playerId}`}
                 type="number"
-                value={inputValue}
+                value={localScore}
                 onChange={handleScoreChange}
-                onBlur={handleBlur}
                 disabled={isScoreInputDisabled}
                 placeholder="0"
                 className="h-9"
@@ -111,4 +102,3 @@ export default function PlayerCard({ player, gameMode, roundInputs, onChange, is
     </Card>
   );
 }
-

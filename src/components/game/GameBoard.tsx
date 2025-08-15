@@ -64,44 +64,18 @@ export default function GameBoard({ gameId }: { gameId: string }) {
   }, [gameId, getGameById, router, isStoreInitialized, initializeRoundState]);
 
   const handlePlayerInputChange = (playerId: string, score: number | string, advanced: boolean) => {
-    setRoundInputs(prev => {
-        const newState = { ...prev };
-        const oldState = prev[playerId] || { score: '', advanced: false };
+    const oldState = roundInputs[playerId] || { score: '', advanced: false };
 
-        // --- Game Mode Logic ---
-        if (game?.gameMode === 'points') {
-            if (advanced) {
-                // If a player is marked as advanced, they are the closer.
-                // Their score becomes 0, and they are the only one who can be advanced.
-                for (const pid in newState) {
-                    if (pid !== playerId) {
-                        newState[pid] = { ...newState[pid], advanced: false };
-                    }
-                }
-                newState[playerId] = { score: 0, advanced: true };
-            } else {
-                // If un-checking the closer, their score is no longer forced to 0.
-                newState[playerId] = { ...newState[playerId], score: score, advanced: false };
-            }
-        } else {
-             // For "no_points" mode, multiple people can advance.
-            newState[playerId] = { score: 0, advanced: advanced };
-        }
-        
-        // If the change is not for the currently handled player, just update their score.
-        if(newState[playerId].advanced === false){
-             newState[playerId] = { ...newState[playerId], score: score, advanced: advanced };
-        }
-       
-        // --- Advancement Order Tracking (for tie-breaking) ---
-        if (advanced && !oldState.advanced) {
-            advancementOrder.current.push(playerId);
-        } else if (!advanced && oldState.advanced) {
-            advancementOrder.current = advancementOrder.current.filter(id => id !== playerId);
-        }
+    setRoundInputs(prev => ({
+        ...prev,
+        [playerId]: { score: score, advanced: advanced }
+    }));
 
-        return newState;
-    });
+    if (advanced && !oldState.advanced) {
+        advancementOrder.current.push(playerId);
+    } else if (!advanced && oldState.advanced) {
+        advancementOrder.current = advancementOrder.current.filter(id => id !== playerId);
+    }
   };
 
   const handleEndRound = useCallback(() => {
