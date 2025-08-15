@@ -26,8 +26,7 @@ export default function PlayerCard({ player, gameMode, roundInputs, onChange, is
   };
 
   const handleAdvancedChange = (checked: boolean) => {
-    const newScore = checked ? roundInputs.score : '';
-    onChange(newScore, checked);
+    onChange(roundInputs.score, checked);
   };
   
   if (!roundInputs) {
@@ -60,8 +59,7 @@ export default function PlayerCard({ player, gameMode, roundInputs, onChange, is
                 <Label htmlFor={`score-${player.playerId}`} className="text-xs">Puntos de la Ronda</Label>
                 <Input
                   id={`score-${player.playerId}`}
-                  type="text"
-                  inputMode="numeric"
+                  type="number"
                   value={roundInputs.score}
                   onChange={handleScoreChange}
                   disabled={scoreInputDisabled}
