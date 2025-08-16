@@ -4,6 +4,7 @@ import { BarChart, Users, Zap } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
 import { useMemo } from "react";
+import { cn } from "@/lib/utils";
 
 type GameStatsProps = {
     game: Game;
@@ -66,7 +67,7 @@ export default function GameStats({ game }: GameStatsProps) {
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead className="w-[150px]">
+                                <TableHead className="w-[150px] sticky left-0 bg-card">
                                     <div className="flex items-center gap-2">
                                         <Users className="h-4 w-4" />
                                         Jugador
@@ -89,7 +90,7 @@ export default function GameStats({ game }: GameStatsProps) {
 
                                 return (
                                     <TableRow key={player.id}>
-                                        <TableCell className="font-medium">{player.name}</TableCell>
+                                        <TableCell className="font-medium sticky left-0 bg-card">{player.name}</TableCell>
                                         {phases.map(phaseNum => (
                                             <TableCell key={`${player.id}-${phaseNum}`} className="text-center font-mono text-lg">
                                                 {playerStats[phaseNum] || 0}
