@@ -333,7 +333,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
           winner={game.winner}
         />
         <GameStats game={game} />
-        <RoundHistoryTable game={game} />
+        <RoundHistoryTable game={game} gameMode={game.gameMode} />
       </div>
     );
   }
@@ -462,7 +462,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         />
         
         <GameStats game={game} />
-        <RoundHistoryTable game={game} />
+        <RoundHistoryTable game={game} gameMode={game.gameMode}/>
       </div>
     </div>
   );

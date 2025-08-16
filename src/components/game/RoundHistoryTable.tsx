@@ -1,6 +1,6 @@
 
 'use client';
-import { Game } from "@/lib/types";
+import { Game, GameMode } from "@/lib/types";
 import { History } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
@@ -9,12 +9,13 @@ import { cn } from "@/lib/utils";
 
 type RoundHistoryTableProps = {
     game: Game;
+    gameMode: GameMode;
 };
 
-export default function RoundHistoryTable({ game }: RoundHistoryTableProps) {
+export default function RoundHistoryTable({ game, gameMode }: RoundHistoryTableProps) {
     const roundData = useMemo(() => {
         return game.roundHistory.map(round => {
-            const playerProgressInRound: Record<string, { phase: number, advanced: boolean }> = {};
+            const playerProgressInRound: Record<string, { phase: number; advanced: boolean; score: number }> = {};
             
             game.playerStates.forEach(playerState => {
                 const progressEntry = playerState.progress.find(p => p.roundNumber === round.roundNumber);
@@ -22,6 +23,7 @@ export default function RoundHistoryTable({ game }: RoundHistoryTableProps) {
                     playerProgressInRound[playerState.playerId] = {
                         phase: progressEntry.phase,
                         advanced: progressEntry.advanced,
+                        score: progressEntry.score,
                     };
                 }
             });
@@ -64,7 +66,7 @@ export default function RoundHistoryTable({ game }: RoundHistoryTableProps) {
                             <TableRow>
                                 <TableHead className="w-[100px] sticky left-0 bg-card font-bold">Ronda #</TableHead>
                                 {game.players.map(player => (
-                                    <TableHead key={player.id} className="text-center min-w-[120px]">{player.name}</TableHead>
+                                    <TableHead key={player.id} className="text-center min-w-[150px]">{player.name}</TableHead>
                                 ))}
                                 <TableHead className="text-center min-w-[120px]">Cerró</TableHead>
                             </TableRow>
@@ -84,6 +86,9 @@ export default function RoundHistoryTable({ game }: RoundHistoryTableProps) {
                                                     )}>
                                                         <span>{data.advanced ? data.phase + 1 : data.phase}</span>
                                                         {data.advanced && <span title="Avanzó">➡️</span>}
+                                                        {gameMode === 'points' && (
+                                                            <span className="text-sm text-muted-foreground ml-1">({data.score} pts)</span>
+                                                        )}
                                                     </div>
                                                 ) : (
                                                     <span>-</span>
@@ -94,7 +99,7 @@ export default function RoundHistoryTable({ game }: RoundHistoryTableProps) {
                                     <TableCell className="text-center">
                                         {round.closer ? (
                                             <div className="flex justify-center">
-                                                <div className="border-2 border-red-500 rounded-full px-3 py-1 text-red-500 font-bold">
+                                                <div className="border-2 border-red-500 rounded-full px-3 py-1 text-red-500 font-bold text-sm">
                                                     {round.closer.name}
                                                 </div>
                                             </div>
