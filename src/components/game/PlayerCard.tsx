@@ -44,7 +44,7 @@ export default function PlayerCard({ player, gameMode, roundInputs, onInputChang
              {isCurrentTurn && <Badge variant="destructive">Turno</Badge>}
           </div>
           <div className="flex items-center gap-2 text-sm text-muted-foreground flex-shrink-0">
-             <Badge className="bg-yellow-400 text-yellow-900">Fase {player.currentPhase}</Badge>
+             <Badge className="bg-blue-500 text-white text-xs">Fase {player.currentPhase}</Badge>
              {gameMode === 'points' && <span className="font-semibold">P: {player.totalScore}</span>}
           </div>
         </div>
