@@ -84,7 +84,6 @@ export default function GameBoard({ gameId }: { gameId: string }) {
   const handleEndRound = (closerId: string) => {
     if (!game) return;
 
-    // A player cannot close the round if they haven't advanced.
     if (!roundInputs[closerId]?.advanced) {
       toast({
         title: "Acción no permitida",
@@ -97,8 +96,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     if (game.gameMode === 'points') {
       for (const player of game.players) {
         const input = roundInputs[player.id];
-        // A player who advanced (and is not the closer) must have a score.
-        if (input.advanced && player.id !== closerId && (input.score === '' || isNaN(Number(input.score)))) {
+        if (player.id !== closerId && input.advanced && (input.score === '' || isNaN(Number(input.score)))) {
           toast({
             title: 'Faltan Puntos',
             description: `Por favor, introduce los puntos para ${player.name} que también avanzó de fase.`,
@@ -156,12 +154,11 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     if (playersCompletingPhase10.length > 0) {
       if (game.gameMode === 'points') {
         winner = playersCompletingPhase10.sort((a, b) => a.totalScore - b.totalScore)[0];
-      } else { // 'no_points' mode
+      } else { 
         const closerIsFinalist = playersCompletingPhase10.some(p => p.playerId === closerPlayerId);
         if (closerIsFinalist) {
             winner = newPlayerStates.find(p => p.playerId === closerPlayerId);
         } else {
-            // Find the finalist who advanced first in this round.
             const finalistIds = new Set(playersCompletingPhase10.map(p => p.playerId));
             const firstAdvancerInRound = advancements
                 .filter(adv => finalistIds.has(adv.playerId))
@@ -170,7 +167,6 @@ export default function GameBoard({ gameId }: { gameId: string }) {
             if (firstAdvancerInRound) {
                 winner = newPlayerStates.find(p => p.playerId === firstAdvancerInRound.playerId);
             } else {
-                // Fallback to the first finalist in the list if something goes wrong
                 winner = playersCompletingPhase10[0];
             }
         }
@@ -329,7 +325,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
   const closerName = confirmEndRound ? game.players.find(p => p.id === confirmEndRound.closerId)?.name : '';
 
   return (
-    <div className="space-y-8">
+    <div className="flex flex-col h-full">
        <AddPlayerDialog
         open={isAddPlayerDialogOpen}
         onOpenChange={setIsAddPlayerDialogOpen}
@@ -362,89 +358,93 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         </AlertDialogContent>
       </AlertDialog>
 
-      <Card>
-        <CardHeader>
-          <div className="flex justify-between items-start">
-            <div>
-              <CardTitle className="text-3xl font-headline">
-                {`Ronda ${game.currentRound}`}
-              </CardTitle>
-              <CardDescription>
-                Modalidad: {game.gameMode === 'points' ? 'Con Puntos' : 'Sin Puntos'}.
-                {game.status === 'ongoing' && ' Registra el progreso y cierra la ronda.'}
-              </CardDescription>
-            </div>
-            {game.status === 'ongoing' && !isRoundOver && (
-              <div className="flex flex-col sm:flex-row gap-2">
-                <Button variant="outline" onClick={() => setIsAddPlayerDialogOpen(true)}>
-                  <UserPlus className="mr-2 h-4 w-4" />
-                  Agregar Jugador
-                </Button>
-                <Button variant="outline" onClick={() => setIsCorrectionDialogOpen(true)}>
-                  <Pencil className="mr-2 h-4 w-4" />
-                  Corregir Datos
-                </Button>
-                <Button variant="outline" onClick={() => setIsCorrectTurnDialogOpen(true)}>
-                  <Replace className="mr-2 h-4 w-4" />
-                  Corregir Turno
-                </Button>
+      <div className="sticky top-[65px] z-40 py-4 bg-background/95 backdrop-blur-sm -mx-4 px-4">
+        <Card>
+          <CardHeader>
+            <div className="flex justify-between items-start">
+              <div>
+                <CardTitle className="text-3xl font-headline">
+                  {`Ronda ${game.currentRound}`}
+                </CardTitle>
+                <CardDescription>
+                  Modalidad: {game.gameMode === 'points' ? 'Con Puntos' : 'Sin Puntos'}.
+                  {game.status === 'ongoing' && ' Registra el progreso y cierra la ronda.'}
+                </CardDescription>
               </div>
-            )}
-          </div>
-        </CardHeader>
-      </Card>
-      
-      {isRoundOver ? (
-        <Card className="text-center p-6">
-            <CardTitle className="text-2xl font-headline">Resultados de la Ronda {game.currentRound - 1}</CardTitle>
-            <CardDescription className="mb-4">¡Ronda completada! Revisa la tabla de posiciones.</CardDescription>
-            <Leaderboard 
-              playerStates={game.playerStates} 
-              players={game.players} 
-              gameMode={game.gameMode} 
-              currentPlayerTurnId={game.currentPlayerTurnId}
-              roundHistory={game.roundHistory}
-              gameStatus={game.status}
-              winner={game.winner}
-            />
-            <Button size="lg" onClick={handleStartNextRound} className="mt-6">
-                <Play className="mr-2 h-5 w-5" />
-                Iniciar Ronda {game.currentRound}
-            </Button>
-        </Card>
-      ) : (
-        <>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 auto-rows-fr">
-                {game.players.map(p => {
-                    const playerState = game.playerStates.find(ps => ps.playerId === p.id);
-                    if (!playerState) return null;
-                    return (
-                        <PlayerCard
-                            key={playerState.playerId}
-                            player={playerState}
-                            gameMode={game.gameMode}
-                            roundInputs={roundInputs[playerState.playerId]}
-                            onInputChange={handlePlayerInputChange}
-                            onCloseRound={() => handleEndRound(playerState.playerId)}
-                            isCurrentTurn={playerState.playerId === game.currentPlayerTurnId}
-                        />
-                    )
-                })}
+              {game.status === 'ongoing' && !isRoundOver && (
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <Button variant="outline" onClick={() => setIsAddPlayerDialogOpen(true)}>
+                    <UserPlus className="mr-2 h-4 w-4" />
+                    Agregar Jugador
+                  </Button>
+                  <Button variant="outline" onClick={() => setIsCorrectionDialogOpen(true)}>
+                    <Pencil className="mr-2 h-4 w-4" />
+                    Corregir Datos
+                  </Button>
+                  <Button variant="outline" onClick={() => setIsCorrectTurnDialogOpen(true)}>
+                    <Replace className="mr-2 h-4 w-4" />
+                    Corregir Turno
+                  </Button>
+                </div>
+              )}
             </div>
-        </>
-      )}
-
-      <Leaderboard 
-        playerStates={game.playerStates} 
-        players={game.players} 
-        gameMode={game.gameMode} 
-        currentPlayerTurnId={game.currentPlayerTurnId}
-        roundHistory={game.roundHistory}
-        gameStatus={game.status}
-        winner={game.winner}
-      />
+          </CardHeader>
+        </Card>
+      </div>
       
-      <GameStats game={game} />
+      <div className="flex-grow space-y-8 pb-8">
+        {isRoundOver ? (
+          <Card className="text-center p-6">
+              <CardTitle className="text-2xl font-headline">Resultados de la Ronda {game.currentRound - 1}</CardTitle>
+              <CardDescription className="mb-4">¡Ronda completada! Revisa la tabla de posiciones.</CardDescription>
+              <Leaderboard 
+                playerStates={game.playerStates} 
+                players={game.players} 
+                gameMode={game.gameMode} 
+                currentPlayerTurnId={game.currentPlayerTurnId}
+                roundHistory={game.roundHistory}
+                gameStatus={game.status}
+                winner={game.winner}
+              />
+              <Button size="lg" onClick={handleStartNextRound} className="mt-6">
+                  <Play className="mr-2 h-5 w-5" />
+                  Iniciar Ronda {game.currentRound}
+              </Button>
+          </Card>
+        ) : (
+          <>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 auto-rows-fr">
+                  {game.players.map(p => {
+                      const playerState = game.playerStates.find(ps => ps.playerId === p.id);
+                      if (!playerState) return null;
+                      return (
+                          <PlayerCard
+                              key={playerState.playerId}
+                              player={playerState}
+                              gameMode={game.gameMode}
+                              roundInputs={roundInputs[playerState.playerId]}
+                              onInputChange={handlePlayerInputChange}
+                              onCloseRound={() => handleEndRound(playerState.playerId)}
+                              isCurrentTurn={playerState.playerId === game.currentPlayerTurnId}
+                          />
+                      )
+                  })}
+              </div>
+          </>
+        )}
+
+        <Leaderboard 
+          playerStates={game.playerStates} 
+          players={game.players} 
+          gameMode={game.gameMode} 
+          currentPlayerTurnId={game.currentPlayerTurnId}
+          roundHistory={game.roundHistory}
+          gameStatus={game.status}
+          winner={game.winner}
+        />
+        
+        <GameStats game={game} />
+      </div>
     </div>
   );
 }
