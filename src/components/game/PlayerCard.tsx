@@ -19,9 +19,10 @@ type PlayerCardProps = {
   onInputChange: (playerId: string, field: 'score' | 'advanced', value: number | string | boolean) => void;
   onCloseRound: () => void;
   isCurrentTurn?: boolean;
+  advancementPosition?: number;
 };
 
-export default function PlayerCard({ player, gameMode, roundInputs, onInputChange, onCloseRound, isCurrentTurn }: PlayerCardProps) {
+export default function PlayerCard({ player, gameMode, roundInputs, onInputChange, onCloseRound, isCurrentTurn, advancementPosition }: PlayerCardProps) {
   
   if (!roundInputs) {
     return null;
@@ -59,6 +60,11 @@ export default function PlayerCard({ player, gameMode, roundInputs, onInputChang
                 onCheckedChange={(checked) => onInputChange(player.playerId, 'advanced', checked)}
               />
             </Label>
+            {gameMode === 'no_points' && hasAdvanced && advancementPosition ? (
+                <Badge variant="secondary" className="text-lg">
+                    {advancementPosition}º
+                </Badge>
+            ) : null}
           </div>
 
           {gameMode === 'points' && (
