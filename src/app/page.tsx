@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { PlusCircle, History, Trophy, TestTube2 } from "lucide-react";
+import { PlusCircle, History, Trophy } from "lucide-react";
 import Link from "next/link";
 import OngoingGamesList from "@/components/game/OngoingGamesList";
 import { Suspense } from "react";
@@ -20,12 +20,6 @@ export default function Home() {
             <Link href="/new-game">
               <PlusCircle className="mr-2 h-6 w-6" />
               Crear Nueva Partida
-            </Link>
-          </Button>
-          <Button asChild size="lg" variant="outline" className="w-full text-lg py-7">
-            <Link href="/simulate-final">
-              <TestTube2 className="mr-2 h-6 w-6" />
-              Simular Final
             </Link>
           </Button>
           <div className="grid grid-cols-2 gap-4">
