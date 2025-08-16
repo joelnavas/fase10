@@ -51,9 +51,9 @@ export default function Leaderboard({ players, playerStates, gameMode, currentPl
         return <Badge className="text-base">Ganador</Badge>;
     }
     if (playerState.currentPhase > 10) {
-        return <span className="text-lg font-semibold">Finalizó</span>;
+        return <span className="text-xl font-semibold">Finalizó</span>;
     }
-    return <span className="text-lg font-bold">{playerState.currentPhase}</span>;
+    return <span className="text-xl font-bold">{playerState.currentPhase}</span>;
   };
 
   return (
