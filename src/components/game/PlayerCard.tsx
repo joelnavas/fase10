@@ -32,7 +32,7 @@ export default function PlayerCard({ player, gameMode, roundInputs, onInputChang
     <Card
       className={cn(
         'flex flex-col transition-all duration-300 bg-card',
-        hasAdvanced && 'bg-yellow-400/10 border-yellow-500'
+        hasAdvanced && 'bg-yellow-400/20 border-yellow-500'
       )}
     >
       <CardHeader className="p-4 space-y-3 flex-grow">
