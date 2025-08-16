@@ -1,10 +1,11 @@
 
 'use client';
 import { Game } from "@/lib/types";
-import { History, UserX } from "lucide-react";
+import { History } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
 import { useMemo } from "react";
+import { cn } from "@/lib/utils";
 
 type RoundHistoryTableProps = {
     game: Game;
@@ -77,8 +78,11 @@ export default function RoundHistoryTable({ game }: RoundHistoryTableProps) {
                                         return (
                                             <TableCell key={player.id} className="text-center">
                                                 {data ? (
-                                                    <div className="flex items-center justify-center gap-1">
-                                                        <span>Fase {data.phase}</span>
+                                                    <div className={cn(
+                                                        "flex items-center justify-center gap-1 font-mono text-lg",
+                                                        data.advanced && "font-bold"
+                                                    )}>
+                                                        <span>{data.advanced ? data.phase + 1 : data.phase}</span>
                                                         {data.advanced && <span title="Avanzó">➡️</span>}
                                                     </div>
                                                 ) : (
@@ -89,7 +93,11 @@ export default function RoundHistoryTable({ game }: RoundHistoryTableProps) {
                                     })}
                                     <TableCell className="text-center">
                                         {round.closer ? (
-                                            <span className="font-bold text-red-500">{round.closer.name}</span>
+                                            <div className="flex justify-center">
+                                                <div className="border-2 border-red-500 rounded-full px-3 py-1 text-red-500 font-bold">
+                                                    {round.closer.name}
+                                                </div>
+                                            </div>
                                         ) : (
                                             <span className="text-muted-foreground">N/A</span>
                                         )}
