@@ -32,7 +32,8 @@ export default function PlayerCard({ player, gameMode, roundInputs, onInputChang
     <Card
       className={cn(
         'flex flex-col transition-all duration-300 bg-card',
-        hasAdvanced && 'bg-yellow-400/20 border-yellow-500'
+        hasAdvanced && 'bg-yellow-400/20 border-yellow-500',
+        isCurrentTurn && 'border-red-500 border-2'
       )}
     >
       <CardHeader className="p-4 space-y-3 flex-grow">
@@ -41,7 +42,6 @@ export default function PlayerCard({ player, gameMode, roundInputs, onInputChang
             <span className="truncate font-semibold" title={player.name}>
               {player.name}
             </span>
-             {isCurrentTurn && <Badge variant="destructive">Turno</Badge>}
           </div>
           <div className="flex items-center gap-2 text-sm text-muted-foreground flex-shrink-0">
              <Badge className="bg-blue-500 text-white text-xs">Fase {player.currentPhase}</Badge>
