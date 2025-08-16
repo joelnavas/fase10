@@ -109,16 +109,18 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     }
 
     if (game.gameMode === 'points') {
-      for (const player of game.players) {
+      const missingScores = game.players.some(player => {
         const input = roundInputs[player.id];
-        if (player.id !== closerId && input.advanced && (input.score === '' || isNaN(Number(input.score)))) {
-          toast({
+        return player.id !== closerId && (input.score === '' || isNaN(Number(input.score)));
+      });
+
+      if (missingScores) {
+        toast({
             title: 'Faltan Puntos',
-            description: `Por favor, introduce los puntos para ${player.name} que también avanzó de fase.`,
+            description: 'Debes introducir los puntos para todos los demás jugadores antes de cerrar la ronda.',
             variant: 'destructive',
-          });
-          return;
-        }
+        });
+        return;
       }
     }
     setConfirmEndRound({closerId});
