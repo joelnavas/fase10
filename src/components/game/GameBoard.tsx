@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import CorrectTurnDialog from './CorrectTurnDialog';
 import { cn } from '@/lib/utils';
+import RoundHistoryTable from './RoundHistoryTable';
 
 export type RoundInputs = {
   [playerId: string]: {
@@ -332,6 +333,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
           winner={game.winner}
         />
         <GameStats game={game} />
+        <RoundHistoryTable game={game} />
       </div>
     );
   }
@@ -460,6 +462,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         />
         
         <GameStats game={game} />
+        <RoundHistoryTable game={game} />
       </div>
     </div>
   );
