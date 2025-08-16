@@ -138,10 +138,6 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         .filter(([_, { advanced }]) => advanced)
         .map(([playerId], index) => ({playerId, order: index + 1}));
 
-    if (!advancements.some(a => a.playerId === closerPlayerId)) {
-        advancements.push({playerId: closerPlayerId, order: advancements.length + 1});
-    }
-
     const newRoundHistory = {
       roundNumber: game.currentRound,
       closer: {
@@ -159,11 +155,22 @@ export default function GameBoard({ gameId }: { gameId: string }) {
       if (game.gameMode === 'points') {
         winner = playersCompletingPhase10.sort((a, b) => a.totalScore - b.totalScore)[0];
       } else { // 'no_points' mode
-        const winnerIsCloser = playersCompletingPhase10.some(p => p.playerId === closerPlayerId);
-        if (winnerIsCloser) {
+        const closerIsFinalist = playersCompletingPhase10.some(p => p.playerId === closerPlayerId);
+        if (closerIsFinalist) {
             winner = newPlayerStates.find(p => p.playerId === closerPlayerId);
         } else {
-            winner = playersCompletingPhase10[0];
+            // Find the finalist who advanced first in this round.
+            const finalistIds = new Set(playersCompletingPhase10.map(p => p.playerId));
+            const firstAdvancerInRound = advancements
+                .filter(adv => finalistIds.has(adv.playerId))
+                .sort((a, b) => a.order - b.order)[0];
+            
+            if (firstAdvancerInRound) {
+                winner = newPlayerStates.find(p => p.playerId === firstAdvancerInRound.playerId);
+            } else {
+                // Fallback to the first finalist in the list if something goes wrong
+                winner = playersCompletingPhase10[0];
+            }
         }
       }
     }
