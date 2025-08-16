@@ -51,14 +51,14 @@ export default function PlayerCard({ player, gameMode, roundInputs, onInputChang
 
         <div className="space-y-3 pt-2">
            <div className="flex items-center justify-between">
-            <Label htmlFor={`advanced-${player.playerId}`} className="text-sm font-medium">
+            <Label htmlFor={`advanced-${player.playerId}`} className="text-sm font-medium flex items-center gap-2">
               Avanzó de fase
+              <Switch
+                id={`advanced-${player.playerId}`}
+                checked={roundInputs.advanced}
+                onCheckedChange={(checked) => onInputChange(player.playerId, 'advanced', checked)}
+              />
             </Label>
-            <Switch
-              id={`advanced-${player.playerId}`}
-              checked={roundInputs.advanced}
-              onCheckedChange={(checked) => onInputChange(player.playerId, 'advanced', checked)}
-            />
           </div>
 
           {gameMode === 'points' && (
@@ -87,5 +87,3 @@ export default function PlayerCard({ player, gameMode, roundInputs, onInputChang
     </Card>
   );
 }
-
-    
