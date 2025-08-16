@@ -11,7 +11,7 @@ import Leaderboard from './Leaderboard';
 import PlayerCard from './PlayerCard';
 import WinnerDialog from './WinnerDialog';
 import { useToast } from '@/hooks/use-toast';
-import { Play, UserPlus, Pencil } from 'lucide-react';
+import { Play, UserPlus, Pencil, Replace } from 'lucide-react';
 import GameStats from './GameStats';
 import WinnerBanner from './WinnerBanner';
 import AddPlayerDialog from './AddPlayerDialog';
@@ -26,6 +26,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import CorrectTurnDialog from './CorrectTurnDialog';
 
 export type RoundInputs = {
   [playerId: string]: {
@@ -44,6 +45,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
   const [showWinnerDialog, setShowWinnerDialog] = useState(false);
   const [isAddPlayerDialogOpen, setIsAddPlayerDialogOpen] = useState(false);
   const [isCorrectionDialogOpen, setIsCorrectionDialogOpen] = useState(false);
+  const [isCorrectTurnDialogOpen, setIsCorrectTurnDialogOpen] = useState(false);
   const [confirmEndRound, setConfirmEndRound] = useState<{closerId: string} | null>(null);
 
 
@@ -276,6 +278,22 @@ export default function GameBoard({ gameId }: { gameId: string }) {
 
     setIsCorrectionDialogOpen(false);
   };
+
+  const handleCorrectTurn = (playerId: string) => {
+    if (!game) return;
+
+    const updatedGame = { ...game, currentPlayerTurnId: playerId };
+    setGame(updatedGame);
+    updateGame(updatedGame);
+
+    const playerName = updatedGame.players.find(p => p.id === playerId)?.name;
+    toast({
+      title: "Turno Corregido",
+      description: `Ahora es el turno de ${playerName}.`
+    });
+
+    setIsCorrectTurnDialogOpen(false);
+  };
   
   if (!isStoreInitialized || !game) {
     return (
@@ -323,6 +341,12 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         game={game}
         onCorrect={handleCorrection}
       />
+      <CorrectTurnDialog
+        open={isCorrectTurnDialogOpen}
+        onOpenChange={setIsCorrectTurnDialogOpen}
+        game={game}
+        onCorrectTurn={handleCorrectTurn}
+      />
       <AlertDialog open={!!confirmEndRound} onOpenChange={() => setConfirmEndRound(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -359,6 +383,10 @@ export default function GameBoard({ gameId }: { gameId: string }) {
                 <Button variant="outline" onClick={() => setIsCorrectionDialogOpen(true)}>
                   <Pencil className="mr-2 h-4 w-4" />
                   Corregir Datos
+                </Button>
+                <Button variant="outline" onClick={() => setIsCorrectTurnDialogOpen(true)}>
+                  <Replace className="mr-2 h-4 w-4" />
+                  Corregir Turno
                 </Button>
               </div>
             )}
@@ -420,5 +448,3 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     </div>
   );
 }
-
-    
