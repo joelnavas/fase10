@@ -17,8 +17,8 @@ function formatDuration(milliseconds: number) {
 
     let duration = "";
     if (hours > 0) duration += `${hours}h `;
-    if (minutes > 0) duration += `${minutes}m `;
-    if (seconds >= 0) duration += `${seconds}s`;
+    if (minutes > 0 || hours > 0) duration += `${minutes}m `;
+    duration += `${seconds}s`;
     
     return duration.trim();
 }
@@ -62,7 +62,7 @@ export default function HistoryList() {
                                 <div className="flex items-center justify-between">
                                     <div className="flex items-center gap-2 text-lg font-semibold">
                                         <Crown className="h-6 w-6 text-yellow-500" />
-                                        <span className="text-destructive">Ganador: {game.winner?.name}</span>
+                                        <span className="text-primary">Ganador: {game.winner?.name}</span>
                                     </div>
                                     <div className="flex items-center gap-2 text-sm text-muted-foreground">
                                         <Clock className="h-4 w-4" />

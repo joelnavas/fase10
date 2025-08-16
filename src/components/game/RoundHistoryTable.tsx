@@ -1,7 +1,7 @@
 
 'use client';
 import { Game, GameMode } from "@/lib/types";
-import { History } from "lucide-react";
+import { History, Clock } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
 import { useMemo } from "react";
@@ -11,6 +11,19 @@ type RoundHistoryTableProps = {
     game: Game;
     gameMode: GameMode;
 };
+
+function formatDuration(milliseconds: number) {
+    if (!milliseconds || milliseconds < 0) return "-";
+    const totalSeconds = Math.floor(milliseconds / 1000);
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+
+    let duration = "";
+    if (minutes > 0) duration += `${minutes}m `;
+    if (seconds >= 0 || minutes === 0) duration += `${seconds}s`;
+    
+    return duration.trim();
+}
 
 export default function RoundHistoryTable({ game, gameMode }: RoundHistoryTableProps) {
     const roundData = useMemo(() => {
@@ -31,7 +44,8 @@ export default function RoundHistoryTable({ game, gameMode }: RoundHistoryTableP
             return {
                 roundNumber: round.roundNumber,
                 closer: round.closer,
-                playerData: playerProgressInRound
+                playerData: playerProgressInRound,
+                duration: round.duration
             };
         });
     }, [game]);
@@ -69,6 +83,7 @@ export default function RoundHistoryTable({ game, gameMode }: RoundHistoryTableP
                                     <TableHead key={player.id} className="text-center min-w-[150px]">{player.name}</TableHead>
                                 ))}
                                 <TableHead className="text-center min-w-[120px]">Cerró</TableHead>
+                                <TableHead className="text-center min-w-[100px]"><Clock className="inline-block h-4 w-4 mr-1"/>Duración</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -99,7 +114,7 @@ export default function RoundHistoryTable({ game, gameMode }: RoundHistoryTableP
                                     <TableCell className="text-center">
                                         {round.closer ? (
                                             <div className="flex justify-center">
-                                                <div className="border-2 border-red-500 rounded-full px-3 py-1 text-red-500 font-bold text-sm">
+                                                <div className="border-2 border-primary rounded-full px-3 py-1 text-primary-foreground bg-primary/80 font-bold text-sm">
                                                     {round.closer.name}
                                                 </div>
                                             </div>
@@ -107,6 +122,7 @@ export default function RoundHistoryTable({ game, gameMode }: RoundHistoryTableP
                                             <span className="text-muted-foreground">N/A</span>
                                         )}
                                     </TableCell>
+                                    <TableCell className="text-center font-mono">{formatDuration(round.duration || 0)}</TableCell>
                                 </TableRow>
                             ))}
                         </TableBody>

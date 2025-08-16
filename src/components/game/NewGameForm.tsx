@@ -60,6 +60,8 @@ export default function NewGameForm() {
         totalScore: 0,
         progress: [],
     }));
+    
+    const now = new Date().toISOString();
 
     const newGame: Game = {
       id: crypto.randomUUID(),
@@ -69,9 +71,10 @@ export default function NewGameForm() {
       currentRound: 1,
       currentPlayerTurnId: players[0].id,
       status: 'ongoing',
-      createdAt: new Date().toISOString(),
+      createdAt: now,
       finishedAt: null,
       roundHistory: [],
+      roundStartTime: now,
     };
 
     addGame(newGame);

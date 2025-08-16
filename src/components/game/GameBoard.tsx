@@ -11,7 +11,7 @@ import Leaderboard from './Leaderboard';
 import PlayerCard from './PlayerCard';
 import WinnerDialog from './WinnerDialog';
 import { useToast } from '@/hooks/use-toast';
-import { Play, UserPlus, Pencil, Replace } from 'lucide-react';
+import { Play, UserPlus, Pencil, Replace, Clock } from 'lucide-react';
 import GameStats from './GameStats';
 import WinnerBanner from './WinnerBanner';
 import AddPlayerDialog from './AddPlayerDialog';
@@ -50,6 +50,19 @@ const roundCardColors = [
     "bg-violet-200 dark:bg-violet-900/40",
 ];
 
+function formatDuration(milliseconds: number) {
+    if (milliseconds < 0) return "0s";
+    const totalSeconds = Math.floor(milliseconds / 1000);
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+
+    let duration = "";
+    if (minutes > 0) duration += `${minutes}m `;
+    if (seconds >= 0 || minutes === 0) duration += `${seconds}s`;
+    
+    return duration.trim();
+}
+
 export default function GameBoard({ gameId }: { gameId: string }) {
   const router = useRouter();
   const { getGameById, updateGame, isStoreInitialized } = useGameStore();
@@ -63,7 +76,23 @@ export default function GameBoard({ gameId }: { gameId: string }) {
   const [isCorrectTurnDialogOpen, setIsCorrectTurnDialogOpen] = useState(false);
   const [confirmEndRound, setConfirmEndRound] = useState<{closerId: string} | null>(null);
   const [advancementOrder, setAdvancementOrder] = useState<string[]>([]);
+  const [elapsedTime, setElapsedTime] = useState(0);
+  const timerRef = useRef<NodeJS.Timeout | null>(null);
 
+  const startTimer = useCallback((startTime: string) => {
+    if (timerRef.current) clearInterval(timerRef.current);
+    const start = new Date(startTime).getTime();
+    timerRef.current = setInterval(() => {
+        setElapsedTime(new Date().getTime() - start);
+    }, 1000);
+  }, []);
+
+  const stopTimer = () => {
+    if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+    }
+  }
 
   const initializeRoundState = useCallback((currentGame: Game) => {
     const initialState: RoundInputs = {};
@@ -71,32 +100,37 @@ export default function GameBoard({ gameId }: { gameId: string }) {
       currentGame.playerStates.forEach(p => {
         initialState[p.playerId] = { score: '', advanced: false };
       });
+      if (currentGame.roundStartTime) {
+          startTimer(currentGame.roundStartTime);
+      }
+    } else {
+        stopTimer();
     }
     setRoundInputs(initialState);
     setAdvancementOrder([]);
     setIsRoundOver(false);
-  }, []);
+  }, [startTimer]);
 
   useEffect(() => {
     if (isStoreInitialized) {
       const loadedGame = getGameById(gameId);
       if (loadedGame) {
         setGame(loadedGame);
-        if (loadedGame.status !== 'finished') {
-          initializeRoundState(loadedGame);
-        }
+        initializeRoundState(loadedGame);
       } else {
         router.push('/');
       }
     }
+    return () => stopTimer();
   }, [gameId, getGameById, router, isStoreInitialized, initializeRoundState]);
+
 
   const handlePlayerInputChange = (playerId: string, field: 'score' | 'advanced', value: number | string | boolean) => {
     setRoundInputs(prev => {
         const newInputs = { ...prev };
         newInputs[playerId] = { ...newInputs[playerId], [field]: value };
         
-        if (field === 'advanced') {
+        if (field === 'advanced' && game?.gameMode === 'no_points') {
             setAdvancementOrder(currentOrder => {
                 const newOrder = currentOrder.filter(id => id !== playerId);
                 if (value) {
@@ -143,6 +177,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
   const handleConfirmEndRound = useCallback(() => {
     if (!game || !confirmEndRound) return;
     const closerPlayerId = confirmEndRound.closerId;
+    stopTimer();
 
     const newPlayerStates = game.playerStates.map(player => {
       const { playerId } = player;
@@ -164,9 +199,21 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         ]
       };
     });
+    
+    let roundAdvancements: string[] = [];
+    if (game.gameMode === 'no_points') {
+      roundAdvancements = advancementOrder;
+    } else {
+      // For points mode, all who advanced are equal for winning purposes
+      roundAdvancements = Object.entries(roundInputs)
+        .filter(([, input]) => input.advanced)
+        .map(([playerId]) => playerId);
+    }
 
-    const advancements = advancementOrder
+    const advancements = roundAdvancements
         .map((playerId, index) => ({playerId, order: index + 1}));
+
+    const roundDuration = game.roundStartTime ? new Date().getTime() - new Date(game.roundStartTime).getTime() : 0;
 
     const newRoundHistory = {
       roundNumber: game.currentRound,
@@ -175,6 +222,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         name: game.players.find(p => p.id === closerPlayerId)?.name ?? ''
       },
       advancements,
+      duration: roundDuration
     };
 
     let winner: PlayerState | undefined = undefined;
@@ -182,33 +230,27 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     const playersCompletingPhase10 = newPlayerStates.filter(p => p.currentPhase > 10);
 
     if (playersCompletingPhase10.length > 0) {
-      const finalistIds = new Set(playersCompletingPhase10.map(p => p.playerId));
-      
-      if (game.gameMode === 'points') {
-        // In points mode, the finalist with the lowest score wins.
-        winner = playersCompletingPhase10.sort((a, b) => a.totalScore - b.totalScore)[0];
-      } else { // 'no_points' mode logic
-        const closerIsFinalist = finalistIds.has(closerPlayerId);
+        const finalistIds = new Set(playersCompletingPhase10.map(p => p.playerId));
 
-        if (playersCompletingPhase10.length === 1) {
-          // If there's only one finalist, they win.
-          winner = playersCompletingPhase10[0];
-        } else if (closerIsFinalist) {
-          // If a finalist closes, they win.
-          winner = newPlayerStates.find(p => p.playerId === closerPlayerId);
-        } else {
-          // If a non-finalist closes, find the finalist who advanced first in this round.
-          const firstAdvancerInRound = advancements
-            .find(adv => finalistIds.has(adv.playerId));
-          
-          if (firstAdvancerInRound) {
-            winner = newPlayerStates.find(p => p.playerId === firstAdvancerInRound.playerId);
-          } else {
-            // Fallback: should not be reached if there are finalists, but as a safe guard.
-            winner = playersCompletingPhase10[0];
-          }
+        if (game.gameMode === 'points') {
+            winner = playersCompletingPhase10.sort((a, b) => a.totalScore - b.totalScore)[0];
+        } else { // 'no_points' mode
+            const closerIsFinalist = finalistIds.has(closerPlayerId);
+
+            if (playersCompletingPhase10.length === 1) {
+                winner = playersCompletingPhase10[0];
+            } else if (closerIsFinalist) {
+                winner = newPlayerStates.find(p => p.playerId === closerPlayerId);
+            } else {
+                const firstFinalistAdvancer = advancements.find(adv => finalistIds.has(adv.playerId));
+                if (firstFinalistAdvancer) {
+                    winner = newPlayerStates.find(p => p.playerId === firstFinalistAdvancer.playerId);
+                } else {
+                    // Fallback: lowest score among finalists if somehow no advancer is found (should not happen)
+                    winner = playersCompletingPhase10.sort((a, b) => a.totalScore - b.totalScore)[0];
+                }
+            }
         }
-      }
     }
     
     if (winner) {
@@ -229,6 +271,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
         winner,
         finishedAt,
         roundHistory: [...game.roundHistory, newRoundHistory],
+        roundStartTime: winner ? undefined : new Date().toISOString()
     };
 
     updateGame(updatedGame);
@@ -244,6 +287,13 @@ export default function GameBoard({ gameId }: { gameId: string }) {
   const handleStartNextRound = () => {
     if (!game) return;
     initializeRoundState(game);
+    setElapsedTime(0);
+    
+    // Update game state with new roundStartTime
+    const updatedGame = {...game, roundStartTime: new Date().toISOString() };
+    updateGame(updatedGame);
+    setGame(updatedGame);
+    startTimer(updatedGame.roundStartTime!);
   };
 
   const handleAddPlayer = (playerName: string) => {
@@ -412,20 +462,26 @@ export default function GameBoard({ gameId }: { gameId: string }) {
                   {game.status === 'ongoing' && ' Registra el progreso y cierra la ronda.'}
                 </CardDescription>
               </div>
-              {game.status === 'ongoing' && !isRoundOver && (
-                <div className="flex flex-col sm:flex-row gap-2">
-                  <Button variant="outline" onClick={() => setIsAddPlayerDialogOpen(true)}>
-                    <UserPlus className="mr-2 h-4 w-4" />
-                    Agregar Jugador
-                  </Button>
-                  <Button variant="outline" onClick={() => setIsCorrectionDialogOpen(true)}>
-                    <Pencil className="mr-2 h-4 w-4" />
-                    Corregir Datos
-                  </Button>
-                  <Button variant="outline" onClick={() => setIsCorrectTurnDialogOpen(true)}>
-                    <Replace className="mr-2 h-4 w-4" />
-                    Corregir Turno
-                  </Button>
+               {game.status === 'ongoing' && !isRoundOver && (
+                <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-2 font-mono text-lg p-2 rounded-md bg-black/10 dark:bg-white/10">
+                    <Clock className="h-5 w-5" />
+                    <span>{formatDuration(elapsedTime)}</span>
+                  </div>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <Button variant="outline" onClick={() => setIsAddPlayerDialogOpen(true)}>
+                      <UserPlus className="mr-2 h-4 w-4" />
+                      Agregar Jugador
+                    </Button>
+                    <Button variant="outline" onClick={() => setIsCorrectionDialogOpen(true)}>
+                      <Pencil className="mr-2 h-4 w-4" />
+                      Corregir Datos
+                    </Button>
+                    <Button variant="outline" onClick={() => setIsCorrectTurnDialogOpen(true)}>
+                      <Replace className="mr-2 h-4 w-4" />
+                      Corregir Turno
+                    </Button>
+                  </div>
                 </div>
               )}
             </div>
@@ -458,7 +514,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
                   {game.players.map(p => {
                       const playerState = game.playerStates.find(ps => ps.playerId === p.id);
                       if (!playerState) return null;
-                      const advancementPos = advancementOrder.indexOf(p.id) + 1;
+                      const advancementPos = game.gameMode === 'no_points' ? advancementOrder.indexOf(p.id) + 1 : 0;
                       return (
                           <PlayerCard
                               key={playerState.playerId}

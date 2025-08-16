@@ -29,6 +29,7 @@ export type Game = {
     roundNumber: number;
     closer?: { playerId: string; name: string };
     advancements: { playerId: string; order: number }[];
+    duration?: number; // duration in milliseconds
   }[];
   currentRound: number;
   currentPlayerTurnId: string;
@@ -36,6 +37,5 @@ export type Game = {
   winner?: PlayerState;
   createdAt: string;
   finishedAt: string | null;
+  roundStartTime?: string;
 };
-
-    
