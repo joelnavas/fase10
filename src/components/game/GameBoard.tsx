@@ -37,16 +37,16 @@ export type RoundInputs = {
 };
 
 const roundCardColors = [
-    "bg-blue-50/50 dark:bg-blue-900/10",
-    "bg-emerald-50/50 dark:bg-emerald-900/10",
-    "bg-rose-50/50 dark:bg-rose-900/10",
-    "bg-amber-50/50 dark:bg-amber-900/10",
-    "bg-indigo-50/50 dark:bg-indigo-900/10",
-    "bg-pink-50/50 dark:bg-pink-900/10",
-    "bg-teal-50/50 dark:bg-teal-900/10",
-    "bg-orange-50/50 dark:bg-orange-900/10",
-    "bg-lime-50/50 dark:bg-lime-900/10",
-    "bg-violet-50/50 dark:bg-violet-900/10",
+    "bg-blue-200 dark:bg-blue-900/40",
+    "bg-emerald-200 dark:bg-emerald-900/40",
+    "bg-rose-200 dark:bg-rose-900/40",
+    "bg-amber-200 dark:bg-amber-900/40",
+    "bg-indigo-200 dark:bg-indigo-900/40",
+    "bg-pink-200 dark:bg-pink-900/40",
+    "bg-teal-200 dark:bg-teal-900/40",
+    "bg-orange-200 dark:bg-orange-900/40",
+    "bg-lime-200 dark:bg-lime-900/40",
+    "bg-violet-200 dark:bg-violet-900/40",
 ];
 
 export default function GameBoard({ gameId }: { gameId: string }) {
