@@ -27,6 +27,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import CorrectTurnDialog from './CorrectTurnDialog';
+import { cn } from '@/lib/utils';
 
 export type RoundInputs = {
   [playerId: string]: {
@@ -34,6 +35,19 @@ export type RoundInputs = {
     advanced: boolean;
   };
 };
+
+const roundCardColors = [
+    "bg-blue-50/50 dark:bg-blue-900/10",
+    "bg-emerald-50/50 dark:bg-emerald-900/10",
+    "bg-rose-50/50 dark:bg-rose-900/10",
+    "bg-amber-50/50 dark:bg-amber-900/10",
+    "bg-indigo-50/50 dark:bg-indigo-900/10",
+    "bg-pink-50/50 dark:bg-pink-900/10",
+    "bg-teal-50/50 dark:bg-teal-900/10",
+    "bg-orange-50/50 dark:bg-orange-900/10",
+    "bg-lime-50/50 dark:bg-lime-900/10",
+    "bg-violet-50/50 dark:bg-violet-900/10",
+];
 
 export default function GameBoard({ gameId }: { gameId: string }) {
   const router = useRouter();
@@ -323,6 +337,8 @@ export default function GameBoard({ gameId }: { gameId: string }) {
   }
   
   const closerName = confirmEndRound ? game.players.find(p => p.id === confirmEndRound.closerId)?.name : '';
+  const currentRoundColorClass = roundCardColors[(game.currentRound - 1) % roundCardColors.length];
+
 
   return (
     <div className="flex flex-col h-full">
@@ -359,7 +375,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
       </AlertDialog>
 
       <div className="sticky top-[65px] z-40 py-4 bg-background/95 backdrop-blur-sm -mx-4 px-4">
-        <Card>
+        <Card className={cn("transition-colors duration-500", currentRoundColorClass)}>
           <CardHeader>
             <div className="flex justify-between items-start">
               <div>
