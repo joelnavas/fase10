@@ -15,7 +15,6 @@ export default function RoundPlayerInputs() {
     const activeGameId = useGameStore(state => state.activeGameId);
     const game = useGameStore(state => activeGameId ? state.games[activeGameId] : null);
     const roundState = game?.roundState;
-    // Get activePlayerId directly from the store to ensure it's always up-to-date
     const activePlayerId = useGameStore(state => activeGameId ? state.games[activeGameId]?.roundState?.activePlayerId : null);
     const updateRoundPlayerData = useGameStore(state => state.updateRoundPlayerData);
     const endRound = useGameStore(state => state.endRound);
@@ -28,17 +27,18 @@ export default function RoundPlayerInputs() {
     const handlePlayerChange = (playerId: string, data: { completed?: boolean; points?: number | null }) => {
         if(activeGameId) {
             const player = players.find(p => p.id === playerId);
-            const isFinalist = player?.currentPhase === PHASES.length;
+            if (!player || !roundState) return;
+
+            const isFinalist = player.currentPhase === PHASES.length;
             const wasCompleted = roundState.playerData[playerId].completed;
 
+            // Only show toast if re-checking a finalist who was already in the advancement order
             if (isFinalist && data.completed === true && roundState.finalistsAdvancementOrder.includes(playerId)) {
                  toast({
                     title: "Orden de Avance Actualizado",
                     description: `Has vuelto a marcar a ${player.name}. Revisa el orden de avance de los finalistas, ya que podría afectar al ganador.`,
                     variant: 'default',
                  });
-            } else if (isFinalist && data.completed === false && wasCompleted) {
-                 // Logic for un-checking
             }
 
             updateRoundPlayerData(activeGameId, playerId, data);
