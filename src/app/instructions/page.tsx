@@ -1,6 +1,6 @@
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { ListChecks, Gamepad2, Trophy, Eye, History, BarChart, ArrowLeft, Home } from "lucide-react";
+import { ListChecks, Gamepad2, Trophy, Eye, History, BarChart, ArrowLeft, Home, Users } from "lucide-react";
 
 export default function InstructionsPage() {
     return (
