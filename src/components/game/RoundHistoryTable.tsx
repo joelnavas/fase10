@@ -40,12 +40,11 @@ export default function RoundHistoryTable({ game }: RoundHistoryTableProps) {
             }
         });
     });
-
-    const getOrdinal = (n: number) => {
-        const s = ["th", "st", "nd", "rd"];
-        const v = n % 100;
-        return n + (s[(v - 20) % 10] || s[v] || s[0]);
-    }
+    
+    const getOrdinalSuffix = (n: number) => {
+      if (typeof n !== 'number' || isNaN(n)) return '';
+      return `${n}º`;
+    };
 
 
     return (
@@ -99,7 +98,7 @@ export default function RoundHistoryTable({ game }: RoundHistoryTableProps) {
                                             
                                             if(didFinishRace) {
                                                 const advancementOrder = round.finalistsAdvancementOrder?.indexOf(player.id);
-                                                const positionText = advancementOrder !== -1 ? ` (${getOrdinal(advancementOrder + 1)})` : '';
+                                                const positionText = (advancementOrder !== undefined && advancementOrder !== -1) ? ` (${getOrdinalSuffix(advancementOrder + 1)})` : '';
                                                 return (
                                                      <TableCell key={player.id} className="text-center">
                                                         <div className="flex flex-col items-center justify-center space-y-1">
