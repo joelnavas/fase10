@@ -9,7 +9,7 @@ import GameViewToggle from './GameViewToggle';
 import RoundHeader from './RoundHeader';
 import { useGameStore } from '@/hooks/useGameStore';
 import { Button } from '../ui/button';
-import { ArrowLeft, Trophy } from 'lucide-react';
+import { ArrowLeft, Trophy, Loader2 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import GameSettings from './GameSettings';
 
@@ -30,19 +30,20 @@ const headerColors = [
 
 
 export default function GameBoard({ game: initialGame, isReadOnly = false }: GameBoardProps) {
-    const [game, setGame] = useState(initialGame);
+    const activeGameId = useGameStore(state => state.activeGameId);
+    const game = useGameStore(state => activeGameId ? state.games[activeGameId] : initialGame);
     const [view, setView] = useState<GameView>(isReadOnly ? 'scores' : 'round');
-
-    // Subscribe to store changes
+    
+    // Ensure view is updated if readOnly status changes
     useEffect(() => {
-        const unsubscribe = useGameStore.subscribe(
-            (state) => state.games[initialGame.id],
-            (newGameState) => {
-                if (newGameState) setGame(newGameState);
-            }
-        );
-        return () => unsubscribe();
-    }, [initialGame.id]);
+        if (isReadOnly) {
+            setView('scores');
+        }
+    }, [isReadOnly]);
+
+    if (!game) {
+        return <div className="flex justify-center items-center h-64"><Loader2 className="h-8 w-8 animate-spin" /></div>;
+    }
     
     const renderView = () => {
         if (isReadOnly && view === 'round') {
@@ -64,7 +65,7 @@ export default function GameBoard({ game: initialGame, isReadOnly = false }: Gam
     
     const getTitleForView = (currentView: GameView) => {
         switch(currentView) {
-            case 'scores': return 'Tabla de Posiciones Final';
+            case 'scores': return isReadOnly ? 'Tabla de Posiciones Final' : 'Tabla de Posiciones';
             case 'stats': return 'Rondas por Fase';
             case 'history': return 'Historial por Ronda';
             default: return '';
