@@ -94,7 +94,7 @@ export default function RoundCard() {
                                             <span className="font-bold text-red-600 dark:text-red-500">Fase {playerData.phase}</span>: <span className="font-semibold text-blue-600 dark:text-blue-400">{PHASES[playerData.phase - 1]}</span>
                                         </p>
                                     </div>
-                                    <div className="flex flex-wrap items-center justify-end gap-2 md:gap-4">
+                                    <div className="flex items-center justify-end gap-2 md:gap-4">
                                         <div className="flex items-center space-x-2">
                                             <Checkbox
                                                 id={`phase-${player.id}`}
@@ -104,7 +104,7 @@ export default function RoundCard() {
                                             <Label htmlFor={`phase-${player.id}`} className="text-sm md:text-base">Avanzó</Label>
                                         </div>
                                         {gameMode === GameMode.WITH_POINTS && (
-                                            <div className="w-24">
+                                            <div className="w-24 flex-1">
                                             <Label htmlFor={`points-${player.id}`} className="sr-only">Puntos</Label>
                                                 <Input
                                                     id={`points-${player.id}`}
