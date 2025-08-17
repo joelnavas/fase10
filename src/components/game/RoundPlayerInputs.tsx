@@ -1,3 +1,4 @@
+
 'use client';
 import { useGameStore } from '@/hooks/useGameStore';
 import { GameMode, PHASES } from '@/lib/types';
@@ -45,17 +46,23 @@ export default function RoundPlayerInputs() {
     const handleAttemptClose = (playerId: string) => {
         const closingPlayerData = playerData[playerId];
 
-        // This validation is redundant due to the disabled state, but kept for safety.
         if (!closingPlayerData.completed) {
-            toast({
-                title: 'Acción no permitida',
-                description: 'El jugador debe avanzar de fase para poder cerrar.',
-                variant: 'destructive',
-            });
+            // This case is handled by the button's disabled state, but kept for safety.
             return;
         }
 
         if (game.gameMode === GameMode.WITH_POINTS) {
+            // New validation: closing player's score must be 0
+            if (closingPlayerData.points !== 0) {
+                 toast({
+                    title: 'Puntaje Inválido para Cerrar',
+                    description: `Para cerrar, el puntaje de ${players.find(p => p.id === playerId)?.name} debe ser cero.`,
+                    variant: 'destructive',
+                });
+                return;
+            }
+
+            // Validate other players' scores
             for (const player of players) {
                 if (player.id !== playerId) {
                     const pData = playerData[player.id];
@@ -76,6 +83,7 @@ export default function RoundPlayerInputs() {
     };
     
     const sortedPlayers = [...players].sort((a, b) => {
+        if (players.length <= 1) return 0;
         const aIndex = players.findIndex(p => p.id === a.id);
         const bIndex = players.findIndex(p => p.id === b.id);
         const shiftedA = (aIndex - (game.startingPlayerIndex || 0) + players.length) % players.length;
