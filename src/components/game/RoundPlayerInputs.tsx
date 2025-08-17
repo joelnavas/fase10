@@ -57,13 +57,11 @@ export default function RoundPlayerInputs() {
 
         if (game.gameMode === GameMode.WITH_POINTS) {
             for (const player of players) {
-                if (player.id === closingPlayerId) continue;
-                
-                const otherPlayerData = playerData[player.id];
-
-                if (!otherPlayerData.completed) {
-                    if (otherPlayerData.points === null || otherPlayerData.points <= 0) {
-                        return { canClose: false, reason: `Ingresa un puntaje válido (> 0) para ${player.name}.` };
+                // The player trying to close is checked for `completed` above.
+                // Other players need their points entered if they haven't completed their phase.
+                if (player.id !== closingPlayerId && !playerData[player.id].completed) {
+                    if (playerData[player.id].points === null || playerData[player.id].points <= 0) {
+                         return { canClose: false, reason: `Ingresa un puntaje válido (> 0) para ${player.name}.` };
                     }
                 }
             }
@@ -171,7 +169,7 @@ export default function RoundPlayerInputs() {
                                                                 {p.name}
                                                             </span>
                                                             <span className="font-mono bg-muted px-2 py-0.5 rounded">
-                                                                {gameMode === 'WITH_POINTS' ? `${finalPoints ?? 0} pts` : '✔️'}
+                                                                {gameMode === 'WITH_POINTS' ? `${finalPoints ?? 0} pts` : (pData.completed ? '✔️' : '❌')}
                                                             </span>
                                                         </li>
                                                     )

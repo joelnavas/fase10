@@ -74,7 +74,7 @@ export const useGameStore = create<GameState>()(
                 
                 const roundScores = Object.entries(game.roundState.playerData).map(([playerId, data]) => ({
                     playerId: playerId,
-                    points: playerId === closingPlayerId ? 0 : data.points ?? 0,
+                    points: playerId === closingPlayerId ? 0 : data.points,
                     phaseAchieved: data.completed,
                     phase: data.phase,
                 }));
