@@ -12,6 +12,7 @@ import { useGameStore } from '@/hooks/useGameStore';
 import { Trophy, Clock } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { cn } from '@/lib/utils';
 
 export default function RoundCard() {
     const gameId = useGameStore.getState().activeGameId!;
@@ -25,6 +26,14 @@ export default function RoundCard() {
     
     const [elapsedTime, setElapsedTime] = useState(0);
 
+    const roundColors = [
+        "bg-primary/5",
+        "bg-accent/10",
+        "bg-green-500/5",
+        "bg-blue-500/5",
+        "bg-purple-500/5",
+    ];
+
     useEffect(() => {
         if (!roundState) return;
         const timer = setInterval(() => {
@@ -37,6 +46,8 @@ export default function RoundCard() {
     if (!roundState) {
         return <div>Cargando ronda...</div>
     }
+    
+    const cardColorClass = roundColors[(roundState.roundNumber - 1) % roundColors.length];
 
     const formatTime = (seconds: number) => {
         const h = Math.floor(seconds / 3600).toString().padStart(2, '0');
@@ -59,7 +70,7 @@ export default function RoundCard() {
     };
 
     return (
-        <Card className="shadow-lg">
+        <Card className={cn("shadow-lg transition-colors duration-500", cardColorClass)}>
             <CardHeader className="p-4 md:p-6">
                 <div className="flex justify-between items-start">
                     <div>
@@ -81,7 +92,7 @@ export default function RoundCard() {
                             const playerData = roundState.playerData[player.id];
                             const canCloseRound = playerData.completed;
                             const otherPlayerPointsInvalid = gameMode === GameMode.WITH_POINTS && Object.values(roundState.playerData).some((pData, i) => {
-                                const p = players[i];
+                                const p = players.find(p => p.id === Object.keys(roundState.playerData)[i])!;
                                 // Check points for players who did NOT close the round
                                 return p.id !== player.id && !pData.completed && pData.points === null;
                             });
