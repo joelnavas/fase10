@@ -77,8 +77,8 @@ export default function InstructionsPage() {
                         </AccordionItem>
                     </Accordion>
                 </InstructionStep>
-                 <InstructionStep title="Iniciar Siguiente Ronda">
-                    <p>Después de cerrar una ronda, verás los resultados. Presiona <strong>&quot;Iniciar Ronda X&quot;</strong> para continuar con la siguiente.</p>
+                 <InstructionStep title="Continuar a la Siguiente Ronda">
+                    <p>Después de confirmar el cierre de una ronda, la aplicación mostrará un resumen de los resultados y la tabla de posiciones actualizada. Luego, simplemente presiona el botón <strong>&quot;Iniciar Ronda X&quot;</strong> para continuar con la siguiente.</p>
                 </InstructionStep>
                  <InstructionStep title="Opciones Adicionales Durante la Ronda">
                     <p>Puedes agregar nuevos jugadores, corregir la fase/puntaje de alguien, o ajustar el turno actual usando los botones de la parte superior del tablero de juego.</p>
