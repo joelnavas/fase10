@@ -1,21 +1,34 @@
 'use client';
+import { useState } from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableCaption } from '@/components/ui/table';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Round, Game, GameMode } from '@/lib/types';
-import { Flag, Clock, CheckCircle, XCircle, Trophy } from 'lucide-react';
+import { Flag, Clock, CheckCircle, XCircle, Trophy, ChevronsUpDown } from 'lucide-react';
+import { Button } from '../ui/button';
 
 interface RoundHistoryTableProps {
     game: Game;
 }
 
 export default function RoundHistoryTable({ game }: RoundHistoryTableProps) {
-    const { history, players } = {history: game.roundHistory, players: game.players};
-    
+    const { history, players } = { history: game.roundHistory, players: game.players };
+    const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+
     if (history.length === 0) {
         return null;
     }
 
-    // Helper to format duration
+    const toggleSortOrder = () => {
+        setSortOrder(prev => (prev === 'asc' ? 'desc' : 'asc'));
+    };
+
+    const sortedHistory = [...history].sort((a, b) => {
+        if (sortOrder === 'asc') {
+            return a.roundNumber - b.roundNumber;
+        }
+        return b.roundNumber - a.roundNumber;
+    });
+
     const formatDuration = (seconds: number) => {
         const h = Math.floor(seconds / 3600).toString().padStart(2, '0');
         const m = Math.floor((seconds % 3600) / 60).toString().padStart(2, '0');
@@ -25,7 +38,6 @@ export default function RoundHistoryTable({ game }: RoundHistoryTableProps) {
         return `${s}s`;
     };
 
-    // Reconstruct the phase for each player at each round
     const playerPhaseAtRound: { [roundNum: number]: { [playerId: string]: number } } = {};
     players.forEach(player => {
         let currentPhase = 1;
@@ -40,17 +52,20 @@ export default function RoundHistoryTable({ game }: RoundHistoryTableProps) {
             }
         });
     });
-    
-    const getOrdinalSuffix = (n: number) => {
-      if (typeof n !== 'number' || isNaN(n) || n < 1) return '';
-      return `${n}º`;
-    };
 
+    const getOrdinalSuffix = (n: number) => {
+        if (typeof n !== 'number' || isNaN(n) || n < 1) return '';
+        return `${n}º`;
+    };
 
     return (
         <Card>
-            <CardHeader>
+            <CardHeader className="flex flex-row items-center justify-between">
                 <CardTitle className="font-headline text-2xl">Historial por Ronda</CardTitle>
+                <Button variant="outline" size="sm" onClick={toggleSortOrder}>
+                    <ChevronsUpDown className="mr-2 h-4 w-4" />
+                    Ordenar ({sortOrder === 'asc' ? 'Asc' : 'Desc'})
+                </Button>
             </CardHeader>
             <CardContent>
                 <Table>
@@ -64,10 +79,10 @@ export default function RoundHistoryTable({ game }: RoundHistoryTableProps) {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {history.slice().reverse().map(round => {
-                             const isFinalRoundOfFinishedGame = game.status === 'finished' && round.roundNumber === game.currentRound;
+                        {sortedHistory.map(round => {
+                            const isFinalRoundOfFinishedGame = game.status === 'finished' && round.roundNumber === game.currentRound;
 
-                             return (
+                            return (
                                 <TableRow key={round.roundNumber}>
                                     <TableCell className="font-medium text-center sticky left-0 bg-card">{round.roundNumber}</TableCell>
                                     {players.map(player => {
@@ -77,7 +92,6 @@ export default function RoundHistoryTable({ game }: RoundHistoryTableProps) {
                                         const didAdvance = scoreData?.phaseAchieved;
                                         const phaseToShow = didAdvance ? phaseNumberAtRound + 1 : phaseNumberAtRound;
 
-                                        // Special rendering for the final round of a finished game
                                         if (isFinalRoundOfFinishedGame) {
                                             const isWinner = player.id === game.winner?.id;
                                             const didFinishRace = playerAtEndState && playerAtEndState.currentPhase > 10;
@@ -113,7 +127,6 @@ export default function RoundHistoryTable({ game }: RoundHistoryTableProps) {
                                             }
                                         }
 
-                                        // Default rendering for all other rounds (and non-winner/non-finalists in the final round)
                                         return (
                                             <TableCell key={player.id} className="text-center">
                                                 <div className="flex flex-col items-center justify-center space-y-1">
@@ -134,7 +147,7 @@ export default function RoundHistoryTable({ game }: RoundHistoryTableProps) {
                                         </div>
                                     </TableCell>
                                 </TableRow>
-                             )
+                            )
                         })}
                     </TableBody>
                     <TableCaption>
