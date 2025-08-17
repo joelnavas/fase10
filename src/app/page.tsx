@@ -1,3 +1,4 @@
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Gamepad2, PlusCircle, History, Trophy, HelpCircle } from "lucide-react";
@@ -13,8 +14,8 @@ export default function Home() {
             <Gamepad2 className="h-10 w-10 md:h-12 md:w-12 text-primary" />
           </div>
           <CardTitle className="text-4xl md:text-5xl font-bold font-headline">Phase Master</CardTitle>
-          <CardDescription className="text-base md:text-lg pt-1 md:pt-2">
-            El asistente definitivo para tus partidas de Phase 10.
+          <CardDescription className="text-base md:text-lg pt-1 md:pt-2 px-4">
+            ¡Bienvenido al asistente definitivo para tus partidas de Phase 10! Olvídate del papel y lápiz y deja que Phase Master se encargue de todo. Nuestra aplicación gestiona automáticamente los puntajes, las fases de cada jugador y las complejas reglas de desempate, permitiéndote disfrutar del juego sin interrupciones. Ahorra tiempo, evita errores y obtén estadísticas detalladas para entender cómo se desarrolló cada partida y quién es el verdadero campeón. ¡Es hora de jugar más y contar menos!
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4 p-4 md:p-6">
