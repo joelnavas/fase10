@@ -7,6 +7,7 @@ import { Game } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
+import { Loader2 } from 'lucide-react';
 
 export default function GamePage() {
     const router = useRouter();
@@ -37,7 +38,7 @@ export default function GamePage() {
 
 
     if (game === undefined) {
-        return <div>Cargando...</div>;
+        return <div className="flex justify-center items-center h-64"><Loader2 className="h-8 w-8 animate-spin" /></div>;
     }
 
     if (game === null) {

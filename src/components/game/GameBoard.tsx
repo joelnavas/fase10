@@ -11,6 +11,7 @@ import { useGameStore } from '@/hooks/useGameStore';
 import { Button } from '../ui/button';
 import { ArrowLeft, Trophy } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
+import GameSettings from './GameSettings';
 
 type GameView = 'scores' | 'stats' | 'history' | 'round';
 
@@ -93,6 +94,7 @@ export default function GameBoard({ game: initialGame, isReadOnly = false }: Gam
 
                 <div className="space-y-4 lg:sticky top-[80px]">
                     <GameViewToggle currentView={view} setView={setView} isReadOnly={isReadOnly} />
+                    {!isReadOnly && <GameSettings />}
                 </div>
             </div>
         </div>

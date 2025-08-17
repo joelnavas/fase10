@@ -17,6 +17,9 @@ type GameState = {
     getOngoingGames: () => Game[];
     getFinishedGames: () => Game[];
     getPlayerStats: (playerId: string) => any;
+    addPlayerToGame: (gameId: string, playerName: string) => void;
+    updatePlayerDetails: (gameId: string, playerId: string, newName: string, newScore: number) => void;
+    setActivePlayer: (gameId: string, playerId: string) => void;
 };
 
 const createNewRoundState = (roundNumber: number, players: Player[], startingPlayerIndex: number): RoundState => {
@@ -78,13 +81,6 @@ export const useGameStore = create<GameState>()(
                     phaseAchieved: data.completed,
                     phase: data.phase,
                 }));
-
-                const newRound: Round = {
-                    roundNumber: game.currentRound,
-                    closingPlayerId: closingPlayerId,
-                    scores: roundScores,
-                    duration: roundDuration,
-                };
 
                 const updatedPlayers = [...game.players].map(player => {
                     const scoreData = roundScores.find(s => s.playerId === player.id);
@@ -234,7 +230,68 @@ export const useGameStore = create<GameState>()(
                 set(state => {
                     const newGames = { ...state.games };
                     delete newGames[gameId];
-                    return { ...state, games: newGames };
+                    return { games: newGames };
+                });
+            },
+
+            addPlayerToGame: (gameId: string, playerName: string) => {
+                set(state => {
+                    const game = state.games[gameId];
+                    if (!game) return state;
+
+                    const newPlayer: Player = {
+                        id: crypto.randomUUID(),
+                        name: playerName,
+                        score: 0,
+                        currentPhase: 1,
+                        completedPhases: [],
+                    };
+                    
+                    const updatedPlayers = [...game.players, newPlayer];
+
+                    const updatedGame = { ...game, players: updatedPlayers };
+
+                    if (updatedGame.roundState) {
+                        updatedGame.roundState.playerData[newPlayer.id] = {
+                            phase: 1,
+                            completed: false,
+                            points: null,
+                        };
+                    }
+
+                    return {
+                        games: { ...state.games, [gameId]: updatedGame }
+                    };
+                });
+            },
+
+            updatePlayerDetails: (gameId: string, playerId: string, newName: string, newScore: number) => {
+                 set(state => {
+                    const game = state.games[gameId];
+                    if (!game) return state;
+                    const updatedPlayers = game.players.map(p => {
+                        if (p.id === playerId) {
+                            return { ...p, name: newName, score: newScore };
+                        }
+                        return p;
+                    });
+                     return {
+                        games: { ...state.games, [gameId]: { ...game, players: updatedPlayers } }
+                    };
+                 });
+            },
+
+            setActivePlayer: (gameId: string, playerId: string) => {
+                set(state => {
+                    const game = state.games[gameId];
+                    if (!game || !game.roundState) return state;
+
+                    const newRoundState = { ...game.roundState, activePlayerId: playerId };
+                    const updatedGame = { ...game, roundState: newRoundState };
+
+                    return {
+                        games: { ...state.games, [gameId]: updatedGame }
+                    };
                 });
             },
 
