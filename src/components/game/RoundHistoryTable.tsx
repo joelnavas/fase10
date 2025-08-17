@@ -54,7 +54,7 @@ export default function RoundHistoryTable({ history, players }: RoundHistoryTabl
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead className="text-center">Ronda</TableHead>
+                            <TableHead className="text-center sticky left-0 bg-card">Ronda</TableHead>
                             {players.map(player => (
                                 <TableHead key={player.id} className="text-center">{player.name}</TableHead>
                             ))}
@@ -64,7 +64,7 @@ export default function RoundHistoryTable({ history, players }: RoundHistoryTabl
                     <TableBody>
                         {history.slice().reverse().map(round => (
                             <TableRow key={round.roundNumber}>
-                                <TableCell className="font-medium text-center">{round.roundNumber}</TableCell>
+                                <TableCell className="font-medium text-center sticky left-0 bg-card">{round.roundNumber}</TableCell>
                                 {players.map(player => {
                                     const scoreData = round.scores.find(s => s.playerId === player.id);
                                     let phaseNumberAtRound = playerPhaseAtRound[round.roundNumber]?.[player.id] ?? 1;

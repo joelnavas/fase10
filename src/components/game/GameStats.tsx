@@ -77,7 +77,7 @@ export default function GameStats({ game }: GameStatsProps) {
                     <TableCaption>Un '-' indica que el jugador aún no ha completado o llegado a esa fase.</TableCaption>
                     <TableHeader>
                         <TableRow>
-                            <TableHead>Fase</TableHead>
+                            <TableHead className="sticky left-0 bg-card">Fase</TableHead>
                             {game.players.map(player => (
                                 <TableHead key={player.id} className="text-center">{player.name}</TableHead>
                             ))}
@@ -88,7 +88,7 @@ export default function GameStats({ game }: GameStatsProps) {
                             const phaseNumber = phaseIndex + 1;
                             return (
                                 <TableRow key={phaseNumber}>
-                                    <TableCell>
+                                    <TableCell className="sticky left-0 bg-card">
                                         <div className="font-medium">{`Fase ${phaseNumber}`}</div>
                                         <div className="text-xs text-muted-foreground">{description}</div>
                                     </TableCell>
