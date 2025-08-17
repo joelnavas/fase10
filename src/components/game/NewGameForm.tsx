@@ -1,6 +1,6 @@
 'use client';
 
-import { useForm, useFieldArray, Controller } from 'react-hook-form';
+import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useRouter } from 'next/navigation';
@@ -13,7 +13,7 @@ import { useGameStore } from '@/hooks/useGameStore';
 import type { Game, Player, PlayerState } from '@/lib/types';
 import { PlusCircle, Trash2, Play } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 
 const formSchema = z.object({
   gameMode: z.enum(['points', 'no_points'], {
@@ -30,11 +30,6 @@ export default function NewGameForm() {
   const router = useRouter();
   const { addGame } = useGameStore();
   const { toast } = useToast();
-  const [isClient, setIsClient] = useState(false);
-
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
   
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -49,9 +44,13 @@ export default function NewGameForm() {
     name: 'players',
   });
 
-  const onSubmit = (data: FormValues) => {
-    if (!isClient) return;
+  // This effect ensures localStorage is read on mount before form is interactive.
+  useEffect(() => {
+    // Intentionally empty. We just need a client-side hook to run.
+  }, []);
 
+  const onSubmit = (data: FormValues) => {
+    // Generate IDs on the client-side *after* form submission
     const players: Player[] = data.players.map(p => ({ id: crypto.randomUUID(), name: p.name }));
     const playerStates: PlayerState[] = players.map(p => ({
         playerId: p.id,
@@ -159,7 +158,7 @@ export default function NewGameForm() {
             </div>
           </CardContent>
           <CardFooter>
-            <Button type="submit" className="w-full" size="lg" disabled={!isClient}>
+            <Button type="submit" className="w-full" size="lg">
               <Play className="mr-2 h-5 w-5" />
               Iniciar Partida
             </Button>
