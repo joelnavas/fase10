@@ -29,7 +29,7 @@ export default function RoundPlayerInputs() {
     const { players, gameMode } = game;
     const { playerData } = roundState;
 
-    const handlePlayerChange = (playerId: string, data: { completed?: boolean; points?: number | null }) => {
+    const handlePlayerChange = (playerId: string, data: { completed?: boolean }) => {
         if(activeGameId) {
             const player = players.find(p => p.id === playerId);
             if (!player || !roundState) return;
@@ -50,6 +50,8 @@ export default function RoundPlayerInputs() {
 
     const handleEndRound = () => {
         if(activeGameId && closingPlayerId) {
+            // Ensure closer's points are 0 for this round
+            updateRoundPlayerData(activeGameId, closingPlayerId, { points: 0 });
             endRound(activeGameId, closingPlayerId);
             setIsAlertDialogOpen(false);
             setClosingPlayerId(null);
@@ -69,8 +71,10 @@ export default function RoundPlayerInputs() {
 
         if (game.gameMode === GameMode.WITH_POINTS) {
             for (const player of players) {
-                if (player.id !== playerId && !playerData[player.id].completed) {
-                    if (playerData[player.id].points === null || playerData[player.id].points <= 0) {
+                 const pData = playerData[player.id];
+                // Only validate points for players who have NOT completed their phase and are NOT the closer
+                if (player.id !== playerId && !pData.completed) {
+                    if (pData.points === null || pData.points <= 0) {
                          toast({
                             title: 'Puntaje Faltante',
                             description: `Ingresa un puntaje válido (> 0) para ${player.name}.`,
@@ -138,7 +142,12 @@ export default function RoundPlayerInputs() {
                                         type="number"
                                         placeholder="Puntos"
                                         value={data.points === null ? '' : String(data.points)}
-                                        onChange={(e) => handlePlayerChange(player.id, { points: e.target.value === '' ? null : Number(e.target.value) })}
+                                        onChange={(e) => {
+                                            if (activeGameId) {
+                                                const points = e.target.value === '' ? null : Number(e.target.value);
+                                                updateRoundPlayerData(activeGameId, player.id, { points });
+                                            }
+                                        }}
                                         className="text-center"
                                     />
                                 </div>
