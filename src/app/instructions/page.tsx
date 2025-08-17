@@ -22,7 +22,7 @@ export default function InstructionsPage() {
                             <AccordionTrigger className="text-lg md:text-xl">1. Iniciar una Nueva Partida</AccordionTrigger>
                             <AccordionContent className="text-base space-y-2 pl-6">
                                 <p>Desde la pantalla de inicio, haz clic en <strong>"Nueva Partida"</strong>.</p>
-                                <p>Ingresa los nombres de al menos 2 jugadores.</p>
+                                <p>Ingresa los nombres de los jugadores que participarán.</p>
                                 <p>Selecciona la <strong>Modalidad de Juego</strong> (con o sin puntos).</p>
                                 <p>Haz clic en <strong>"Iniciar Partida"</strong> para comenzar.</p>
                             </AccordionContent>
@@ -67,7 +67,7 @@ export default function InstructionsPage() {
                                     <h5 className="font-bold mb-2">Desempate en Modalidad "Con Puntos"</h5>
                                     <ul className="list-decimal pl-5 space-y-1">
                                         <li>Si solo un finalista completa la Fase 10, ese jugador gana.</li>
-                                        <li>Si varios finalistas completan la Fase 10 en la misma ronda, el ganador es el finalista que tenga el <strong>menor puntaje total acumulado</strong>.</li>
+                                        <li>Si varios finalistas completan la Fase 10 en la misma ronda, el ganador es el finalista que tenga el <strong>menor puntaje total acumulado</strong>, sin importar quién haya cerrado la ronda.</li>
                                     </ul>
                                 </div>
                                  <div className="p-4 bg-muted/50 rounded-lg">
