@@ -44,7 +44,7 @@ export default function PlayerStats() {
             <TableCaption>Resumen de estadísticas de todos los tiempos.</TableCaption>
             <TableHeader>
                 <TableRow>
-                    <TableHead>Jugador</TableHead>
+                    <TableHead className="sticky left-0 bg-card">Jugador</TableHead>
                     <TableHead className="text-center">Partidas Jugadas</TableHead>
                     <TableHead className="text-center">Victorias</TableHead>
                     <TableHead className="text-center">% de Victorias</TableHead>
@@ -56,7 +56,7 @@ export default function PlayerStats() {
             <TableBody>
                 {playerStatsData.map(({ id, name, stats }) => (
                     <TableRow key={id} className="hover:bg-muted/50">
-                        <TableCell className="font-medium flex items-center gap-2">
+                        <TableCell className="font-medium flex items-center gap-2 sticky left-0 bg-card">
                             {playerStatsData.indexOf(playerStatsData.find(p=>p.id === id)!) === 0 && <Trophy className='w-4 h-4 text-yellow-500' />}
                             {name}
                         </TableCell>
