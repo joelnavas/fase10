@@ -52,7 +52,6 @@ export default function NewGameForm() {
             status: 'ongoing',
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
-            roundState: null
         });
         router.push(`/game/${gameId}`);
     };

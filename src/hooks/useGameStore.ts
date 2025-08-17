@@ -6,12 +6,11 @@ import { Game, Player, Round, RoundState, PHASES, GameMode } from '@/lib/types';
 type GameState = {
     games: Record<string, Game>;
     activeGameId: string | null;
-    initGame: (game: Omit<Game, 'startingPlayerIndex'>) => void;
+    initGame: (game: Omit<Game, 'startingPlayerIndex' | 'roundState'>) => void;
     getGame: (id: string) => Game | undefined;
     setActiveGameId: (id: string | null) => void;
     getActiveGame: () => Game | undefined;
     endRound: (gameId: string, closingPlayerId: string) => void;
-    initializeRoundState: (gameId: string, nextStartingPlayerIndex: number) => void;
     updateRoundPlayerData: (gameId: string, playerId: string, data: { completed?: boolean; points?: number | null }) => void;
     finishGame: (gameId: string) => void;
     deleteGame: (gameId: string) => void;
@@ -19,6 +18,25 @@ type GameState = {
     getFinishedGames: () => Game[];
     getPlayerStats: (playerId: string) => any;
 };
+
+const createNewRoundState = (roundNumber: number, players: Player[], startingPlayerIndex: number): RoundState => {
+    return {
+        roundNumber: roundNumber,
+        startTime: new Date().toISOString(),
+        activePlayerId: players[startingPlayerIndex].id,
+        closingPlayerId: null,
+        finalistsAdvancementOrder: [],
+        playerData: players.reduce((acc, player) => {
+            acc[player.id] = {
+                phase: player.currentPhase,
+                completed: false,
+                points: null,
+            };
+            return acc;
+        }, {} as RoundState['playerData'])
+    };
+};
+
 
 export const useGameStore = create<GameState>()(
     persist(
@@ -30,14 +48,12 @@ export const useGameStore = create<GameState>()(
                 const gameWithTurn: Game = {
                     ...game,
                     startingPlayerIndex: 0,
+                    roundState: createNewRoundState(1, game.players, 0)
                 }
                 set(state => ({
                     games: { ...state.games, [game.id]: gameWithTurn },
                     activeGameId: game.id,
                 }));
-                 if (game.status === 'ongoing') {
-                    get().initializeRoundState(game.id, 0);
-                }
             },
 
             getGame: (id) => get().games[id],
@@ -142,52 +158,23 @@ export const useGameStore = create<GameState>()(
                 
                 // --- 4. Update Game State ---
                 const nextStartingPlayerIndex = (game.startingPlayerIndex + 1) % game.players.length;
+                const nextRoundNumber = isFinished ? game.currentRound : game.currentRound + 1;
+                const nextStartingIdx = isFinished ? game.startingPlayerIndex : nextStartingPlayerIndex;
 
                 const updatedGame: Game = {
                     ...game,
                     players: updatedPlayers,
                     roundHistory: [...game.roundHistory, newRound],
-                    currentRound: isFinished ? game.currentRound : game.currentRound + 1,
-                    startingPlayerIndex: isFinished ? game.startingPlayerIndex : nextStartingPlayerIndex,
+                    currentRound: nextRoundNumber,
+                    startingPlayerIndex: nextStartingIdx,
                     updatedAt: new Date().toISOString(),
                     status: isFinished ? 'finished' : 'ongoing',
                     winner: winner,
                     finishedAt: isFinished ? new Date().toISOString() : undefined,
-                    roundState: null,
+                    roundState: isFinished ? null : createNewRoundState(nextRoundNumber, updatedPlayers, nextStartingIdx),
                 };
 
                 set({ games: { ...state.games, [gameId]: updatedGame } });
-
-                if (!isFinished) {
-                    get().initializeRoundState(gameId, nextStartingPlayerIndex);
-                }
-            },
-
-            initializeRoundState: (gameId, nextStartingPlayerIndex) => {
-                set(state => {
-                    const game = state.games[gameId];
-                    if (!game || game.status !== 'ongoing') return state;
-
-                    const roundState: RoundState = {
-                        roundNumber: game.currentRound,
-                        startTime: new Date().toISOString(),
-                        activePlayerId: game.players[nextStartingPlayerIndex].id,
-                        closingPlayerId: null,
-                        finalistsAdvancementOrder: [],
-                        playerData: game.players.reduce((acc, player) => {
-                            acc[player.id] = {
-                                phase: player.currentPhase,
-                                completed: false,
-                                points: null,
-                            };
-                            return acc;
-                        }, {} as RoundState['playerData'])
-                    };
-
-                    return {
-                        games: { ...state.games, [gameId]: { ...game, roundState } }
-                    };
-                });
             },
 
             updateRoundPlayerData: (gameId, playerId, data) => {
@@ -326,5 +313,3 @@ export const useGameStore = create<GameState>()(
         }
     )
 );
-
-    
