@@ -47,12 +47,10 @@ export default function RoundPlayerInputs() {
         const closingPlayerData = playerData[playerId];
 
         if (!closingPlayerData.completed) {
-            // This case is handled by the button's disabled state, but kept for safety.
             return;
         }
 
         if (game.gameMode === GameMode.WITH_POINTS) {
-            // New validation: closing player's score must be 0
             if (closingPlayerData.points !== 0) {
                  toast({
                     title: 'Puntaje Inválido para Cerrar',
@@ -62,7 +60,6 @@ export default function RoundPlayerInputs() {
                 return;
             }
 
-            // Validate other players' scores
             for (const player of players) {
                 if (player.id !== playerId) {
                     const pData = playerData[player.id];
@@ -102,13 +99,13 @@ export default function RoundPlayerInputs() {
                 const isPlayerTurn = player.id === roundState.activePlayerId;
 
                 return (
-                    <div key={player.id} className={`p-4 rounded-lg shadow ${isPlayerTurn ? 'bg-primary/10' : 'bg-card'}`}>
+                    <div key={player.id} className={`p-4 rounded-lg shadow transition-colors ${isPlayerTurn ? 'bg-yellow-100 dark:bg-yellow-900/30' : 'bg-card'}`}>
                         <div className="flex justify-between items-center mb-4">
                            <div className="flex items-center gap-2">
-                                <span className={`font-bold text-lg ${isPlayerTurn ? 'text-primary' : ''}`}>
+                                <span className={`font-bold text-lg ${isPlayerTurn ? 'text-yellow-900 dark:text-yellow-200' : ''}`}>
                                     {player.name}
                                 </span>
-                                {isPlayerTurn && <span className="text-xs font-semibold bg-primary text-primary-foreground px-2 py-0.5 rounded-full">Turno</span>}
+                                {isPlayerTurn && <span className="text-xs font-semibold bg-yellow-400 text-yellow-900 px-2 py-0.5 rounded-full">Turno</span>}
                            </div>
                            <div className="text-right text-sm">
                                 <div className="font-semibold">Fase {data.phase > 10 ? 10 : data.phase}</div>

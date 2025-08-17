@@ -12,6 +12,11 @@ const cardColors = [
     'text-emerald-800 dark:text-emerald-200',
     'text-amber-800 dark:text-amber-200',
     'text-rose-800 dark:text-rose-200',
+    'text-indigo-800 dark:text-indigo-200',
+    'text-violet-800 dark:text-violet-200',
+    'text-fuchsia-800 dark:text-fuchsia-200',
+    'text-pink-800 dark:text-pink-200',
+    'text-orange-800 dark:text-orange-200',
 ];
 
 
