@@ -112,7 +112,13 @@ function GameHistoryForPlayer({ playerName }: { playerName: string }) {
                             <TableCell className="text-muted-foreground">{opponents}</TableCell>
                             <TableCell>
                                 {game.status === 'finished' ? (
-                                    isWinner ? <Badge variant="default" className="bg-green-600">Victoria</Badge> : <Badge variant="destructive">Derrota</Badge>
+                                    isWinner ? (
+                                        <Badge variant="default" className="bg-green-600">Victoria</Badge>
+                                    ) : (
+                                        <div className="text-sm font-semibold text-red-600">
+                                            Ganó: {game.winner?.name || 'N/A'}
+                                        </div>
+                                    )
                                 ) : (
                                     <Badge variant="secondary">En Curso</Badge>
                                 )}
