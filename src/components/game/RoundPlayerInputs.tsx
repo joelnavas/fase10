@@ -82,15 +82,14 @@ export default function RoundPlayerInputs() {
     });
     
     const closingPlayer = players.find(p => p.id === closingPlayerId);
-    const activePlayerId = useGameStore(state => activeGameId ? state.games[activeGameId]?.roundState?.activePlayerId : null);
 
     return (
         <div className="space-y-4">
             {sortedPlayers.map(player => {
                 const data = playerData[player.id];
                 if (!data) return null;
-
-                const isPlayerTurn = player.id === activePlayerId;
+                
+                const isPlayerTurn = player.id === roundState.activePlayerId;
 
                 return (
                     <div key={player.id} className={`p-4 rounded-lg shadow ${isPlayerTurn ? 'bg-primary/10' : 'bg-card'}`}>
@@ -140,6 +139,7 @@ export default function RoundPlayerInputs() {
                                 size="sm" 
                                 variant="default"
                                 onClick={() => handleAttemptClose(player.id)}
+                                disabled={!data.completed}
                             >
                                 <Trophy className="mr-2 h-4 w-4"/>
                                 Cerró
@@ -153,7 +153,7 @@ export default function RoundPlayerInputs() {
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>¿Confirmar cierre de ronda?</AlertDialogTitle>
-                        {closingPlayer && (
+                        {closingPlayer && roundState && (
                             <AlertDialogDescription>
                                 <span className="font-bold">{closingPlayer.name}</span> cerrará la ronda {roundState.roundNumber}.
                                 Se calcularán los puntajes y se avanzará a la siguiente ronda.
@@ -168,7 +168,7 @@ export default function RoundPlayerInputs() {
                                                     {p.name}
                                                 </span>
                                                 <span className="font-mono bg-muted px-2 py-0.5 rounded">
-                                                    {gameMode === 'WITH_POINTS' ? `${finalPoints ?? 0} pts` : (pData.completed ? '✔️' : '❌')}
+                                                    {gameMode === 'WITH_POINTS' ? `${finalPoints ?? '??'} pts` : (pData.completed ? '✔️' : '❌')}
                                                 </span>
                                             </li>
                                         )
