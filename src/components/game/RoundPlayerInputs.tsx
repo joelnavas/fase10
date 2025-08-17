@@ -15,8 +15,6 @@ export default function RoundPlayerInputs() {
     const activeGameId = useGameStore(state => state.activeGameId);
     const game = useGameStore(state => activeGameId ? state.games[activeGameId] : null);
     
-    const activePlayerId = useGameStore(state => activeGameId ? state.games[activeGameId]?.roundState?.activePlayerId : null);
-    
     const roundState = game?.roundState;
     const updateRoundPlayerData = useGameStore(state => state.updateRoundPlayerData);
     const endRound = useGameStore(state => state.endRound);
@@ -31,19 +29,6 @@ export default function RoundPlayerInputs() {
 
     const handlePlayerChange = (playerId: string, data: { completed?: boolean }) => {
         if(activeGameId) {
-            const player = players.find(p => p.id === playerId);
-            if (!player || !roundState) return;
-
-            const isFinalist = player.currentPhase === PHASES.length;
-
-            if (isFinalist && data.completed === true && roundState.finalistsAdvancementOrder.includes(playerId)) {
-                 toast({
-                    title: "Orden de Avance Actualizado",
-                    description: `Has vuelto a marcar a ${player.name}. Revisa el orden de avance de los finalistas, ya que podría afectar al ganador.`,
-                    variant: 'default',
-                 });
-            }
-
             updateRoundPlayerData(activeGameId, playerId, data);
         }
     };
@@ -72,10 +57,10 @@ export default function RoundPlayerInputs() {
             for (const player of players) {
                  const pData = playerData[player.id];
                 if (player.id !== playerId && !pData.completed) {
-                    if (pData.points === null || pData.points <= 0) {
+                    if (pData.points === null || pData.points < 0) {
                          toast({
                             title: 'Puntaje Faltante',
-                            description: `Ingresa un puntaje válido (> 0) para ${player.name}.`,
+                            description: `Ingresa un puntaje válido (>= 0) para ${player.name}.`,
                             variant: 'destructive',
                         });
                         return;
@@ -104,7 +89,7 @@ export default function RoundPlayerInputs() {
                 const data = playerData[player.id];
                 if (!data) return null;
 
-                const isPlayerTurn = player.id === activePlayerId;
+                const isPlayerTurn = player.id === roundState.activePlayerId;
 
                 return (
                     <div key={player.id} className={`p-4 rounded-lg shadow ${isPlayerTurn ? 'bg-primary/10' : 'bg-card'}`}>
@@ -121,7 +106,7 @@ export default function RoundPlayerInputs() {
                            </div>
                         </div>
 
-                         <div className="flex justify-between items-center gap-2">
+                         <div className="flex justify-between items-center gap-4">
                             <div className="flex items-center space-x-2">
                                 <Checkbox
                                     id={`completed-${player.id}`}
@@ -154,7 +139,6 @@ export default function RoundPlayerInputs() {
                                 size="sm" 
                                 variant="default"
                                 onClick={() => handleAttemptClose(player.id)}
-                                className="w-full"
                             >
                                 <Trophy className="mr-2 h-4 w-4"/>
                                 Cerró
@@ -175,7 +159,7 @@ export default function RoundPlayerInputs() {
                                 <ul className="mt-4 space-y-2 text-sm">
                                     {players.map(p => {
                                         const pData = playerData[p.id];
-                                        const finalPoints = p.id === closingPlayerId ? 0 : pData.points;
+                                        const finalPoints = p.id === closingPlayerId ? 0 : (pData.completed ? 0 : pData.points);
                                         return (
                                             <li key={p.id} className="flex items-center justify-between">
                                                 <span className="flex items-center gap-2">
