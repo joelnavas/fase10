@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Trophy } from 'lucide-react';
+import ClientOnlyDate from '@/components/shared/ClientOnlyDate';
 
 export default function GamePage() {
     const router = useRouter();
@@ -66,10 +67,10 @@ export default function GamePage() {
                         <h2 className="text-3xl font-bold text-primary">{game.winner?.name} es el ganador!</h2>
                     </div>
                     <p className="text-lg">
-                        Fecha de finalización: {new Date(game.finishedAt!).toLocaleString()}
+                        Fecha de finalización: <ClientOnlyDate dateString={game.finishedAt!} />
                     </p>
                     <p className="text-lg">
-                        Duración total: {new Date(new Date(game.finishedAt!).getTime() - new Date(game.createdAt).getTime()).toISOString().slice(11, 19)}
+                        Duración total: <ClientOnlyDate dateString={game.createdAt} endDateString={game.finishedAt!} format="duration" />
                     </p>
                     <h3 className="text-2xl font-semibold">Puntuaciones Finales</h3>
                     <ul className="list-none p-0">

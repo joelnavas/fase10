@@ -35,15 +35,6 @@ export default function HistoryList() {
         );
     }
 
-    const formatDuration = (start: string, end: string) => {
-        const duration = new Date(end).getTime() - new Date(start).getTime();
-        const seconds = Math.floor((duration / 1000) % 60);
-        const minutes = Math.floor((duration / (1000 * 60)) % 60);
-        const hours = Math.floor((duration / (1000 * 60 * 60)) % 24);
-
-        return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-    };
-
     return (
         <ul className="space-y-4">
             {games.map(game => (
@@ -58,7 +49,7 @@ export default function HistoryList() {
                                 Finalizada: <ClientOnlyDate dateString={game.finishedAt!} />
                             </p>
                              <p className="text-sm text-muted-foreground flex items-center gap-1">
-                                <Clock className="h-4 w-4" /> Duración: {formatDuration(game.createdAt, game.finishedAt!)}
+                                <Clock className="h-4 w-4" /> Duración: <ClientOnlyDate dateString={game.createdAt} endDateString={game.finishedAt!} format="duration"/>
                             </p>
                             <p className="text-sm text-muted-foreground">
                                 Jugadores: {game.players.map(p => `${p.name} (${p.score})`).join(', ')}
