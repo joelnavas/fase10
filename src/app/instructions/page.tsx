@@ -66,7 +66,7 @@ export default function InstructionsPage() {
                         <AccordionItem value="item-1">
                             <AccordionTrigger>Modalidad: Con Puntos</AccordionTrigger>
                             <AccordionContent>
-                                <p>Antes de cerrar la ronda, debes registrar los puntos que cada jugador (excepto el que cierra) tiene en su mano. Si un jugador no avanzó de fase, sus puntos se suman a su total. Si avanzó, no suma puntos esta ronda.</p>
+                                <p>Antes de cerrar la ronda, debes registrar los puntos que cada jugador (excepto el que cierra) tiene en su mano. Todos los jugadores, hayan avanzado de fase o no, suman a su total los puntos de las cartas que les quedaron. El único jugador que no suma puntos es el que cierra la ronda, ya que no tiene cartas.</p>
                             </AccordionContent>
                         </AccordionItem>
                         <AccordionItem value="item-2">
