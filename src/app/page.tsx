@@ -1,23 +1,52 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Gamepad2, PlusCircle, History, Trophy, HelpCircle } from "lucide-react";
 import Link from "next/link";
+import OngoingGamesList from "@/components/game/OngoingGamesList";
 
 export default function Home() {
   return (
     <div className="flex flex-col items-center justify-center min-h-[calc(100vh-10rem)] gap-8">
-      <Card className="w-full max-w-md shadow-xl">
+      <Card className="w-full max-w-2xl shadow-xl">
         <CardHeader className="text-center">
-          <CardTitle className="text-4xl font-bold font-headline">Welcome to Firebase Studio</CardTitle>
+          <div className="flex justify-center items-center mb-4">
+            <Gamepad2 className="h-12 w-12 text-primary" />
+          </div>
+          <CardTitle className="text-5xl font-bold font-headline">Phase Master</CardTitle>
           <CardDescription className="text-lg pt-2">
-            This is your Next.js application.
+            El asistente definitivo para tus partidas de Phase 10.
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-4 p-6">
-          <p className="text-center text-muted-foreground">
-            You can start by editing this file in <code>src/app/page.tsx</code>.
-          </p>
+        <CardContent className="flex flex-col gap-6 p-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Button asChild size="lg" className="h-16 text-lg">
+              <Link href="/new-game">
+                <PlusCircle className="mr-3 h-6 w-6" />
+                Nueva Partida
+              </Link>
+            </Button>
+             <Button asChild size="lg" className="h-16 text-lg" variant="secondary">
+              <Link href="/history">
+                <History className="mr-3 h-6 w-6" />
+                Historial
+              </Link>
+            </Button>
+            <Button asChild size="lg" className="h-16 text-lg" variant="secondary">
+              <Link href="/stats">
+                <Trophy className="mr-3 h-6 w-6" />
+                Estadísticas
+              </Link>
+            </Button>
+            <Button asChild size="lg" className="h-16 text-lg" variant="outline">
+                <Link href="/instructions">
+                    <HelpCircle className="mr-3 h-6 w-6" />
+                    Indicaciones
+                </Link>
+            </Button>
+          </div>
         </CardContent>
       </Card>
+      <OngoingGamesList />
     </div>
   );
 }
