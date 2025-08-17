@@ -182,6 +182,10 @@ export const useGameStore = create<GameState>()(
                     const currentPlayerData = game.roundState.playerData[playerId];
                     const updatedPlayerData = { ...currentPlayerData, ...data };
             
+                    if (updatedPlayerData.completed) {
+                        updatedPlayerData.points = 0;
+                    }
+            
                     const newRoundState: RoundState = {
                         ...game.roundState,
                         playerData: {
@@ -200,25 +204,26 @@ export const useGameStore = create<GameState>()(
                 set(state => {
                     const game = state.games[gameId];
                     if (!game || !game.roundState) return state;
-
-                    const newRoundState: RoundState = { ...game.roundState, closingPlayerId: playerId };
-
-                    // Reset all other players' phase completed status if a closer is set
-                     if (playerId) {
-                        Object.keys(newRoundState.playerData).forEach(pId => {
-                           if(pId !== playerId) {
-                                newRoundState.playerData[pId].completed = false;
-                                newRoundState.playerData[pId].points = null;
-                           } else {
-                                newRoundState.playerData[pId].completed = true;
-                                newRoundState.playerData[pId].points = 0;
-                           }
-                        });
+            
+                    const newRoundState: RoundState = {
+                        ...game.roundState,
+                        closingPlayerId: playerId,
+                    };
+            
+                    // When a closing player is set (or unset), we need to update their specific data.
+                    if (playerId) {
+                        // The player who closes the round automatically completes their phase and scores 0.
+                        const closerData = newRoundState.playerData[playerId];
+                        newRoundState.playerData[playerId] = {
+                            ...closerData,
+                            completed: true,
+                            points: 0,
+                        };
                     }
-
+            
                     return {
                         games: { ...state.games, [gameId]: { ...game, roundState: newRoundState, updatedAt: new Date().toISOString() } }
-                    }
+                    };
                 });
             },
 
@@ -320,4 +325,5 @@ export const useGameStore = create<GameState>()(
         }
     )
 );
+
 
