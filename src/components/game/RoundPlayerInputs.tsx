@@ -15,6 +15,7 @@ export default function RoundPlayerInputs() {
     const activeGameId = useGameStore(state => state.activeGameId);
     const game = useGameStore(state => activeGameId ? state.games[activeGameId] : null);
     const roundState = game?.roundState;
+    // This is the correct way to get the active player ID, same as PlayerScores.tsx
     const activePlayerId = useGameStore(state => activeGameId ? state.games[activeGameId]?.roundState?.activePlayerId : null);
     const updateRoundPlayerData = useGameStore(state => state.updateRoundPlayerData);
     const endRound = useGameStore(state => state.endRound);
@@ -75,18 +76,16 @@ export default function RoundPlayerInputs() {
                 const data = playerData[player.id];
                 if (!data) return null;
                 const isClosingPlayerDisabled = !canCloseRound(player.id);
+                const isPlayerTurn = player.id === activePlayerId;
 
                 return (
-                    <div key={player.id} className="p-4 rounded-lg bg-card shadow">
+                    <div key={player.id} className={`p-4 rounded-lg shadow ${isPlayerTurn ? 'bg-primary/10' : 'bg-card'}`}>
                         <div className="flex justify-between items-center mb-4">
-                           <div className="flex flex-col items-start gap-1">
-                                <div className="flex items-center gap-2">
-                                    <span className={`font-bold text-lg ${activePlayerId === player.id ? 'text-primary' : ''}`}>
-                                        {player.name}
-                                    </span>
-                                    {activePlayerId === player.id && <span className="text-xs font-semibold bg-primary text-primary-foreground px-2 py-0.5 rounded-full">Turno</span>}
-                                </div>
-                                <span className="text-xs text-muted-foreground font-mono">ID de Turno: {activePlayerId}</span>
+                           <div className="flex items-center gap-2">
+                                <span className={`font-bold text-lg ${isPlayerTurn ? 'text-primary' : ''}`}>
+                                    {player.name}
+                                </span>
+                                {isPlayerTurn && <span className="text-xs font-semibold bg-primary text-primary-foreground px-2 py-0.5 rounded-full">Turno</span>}
                            </div>
                            <div className="text-right text-sm">
                                 <div className="font-semibold">Fase {data.phase > 10 ? 10 : data.phase}</div>
