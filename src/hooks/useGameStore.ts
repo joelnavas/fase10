@@ -171,7 +171,7 @@ export const useGameStore = create<GameState>()(
                     const roundState: RoundState = {
                         roundNumber: game.currentRound,
                         startTime: new Date().toISOString(),
-                        activePlayerId: game.players[game.startingPlayerIndex || 0].id,
+                        activePlayerId: game.players[game.startingPlayerIndex].id,
                         closingPlayerId: null,
                         finalistsAdvancementOrder: [],
                         playerData: game.players.reduce((acc, player) => {

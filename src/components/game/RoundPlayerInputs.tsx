@@ -36,6 +36,8 @@ export default function RoundPlayerInputs() {
                     description: `Has vuelto a marcar a ${player.name}. Revisa el orden de avance de los finalistas, ya que podría afectar al ganador.`,
                     variant: 'default',
                  });
+            } else if(isFinalist && data.completed === true && !wasCompleted) {
+                // Do not toast on first check, only on re-check.
             }
 
             updateRoundPlayerData(activeGameId, playerId, data);
@@ -61,10 +63,11 @@ export default function RoundPlayerInputs() {
     };
     
     const sortedPlayers = [...players].sort((a, b) => {
-        if (!game.startingPlayerIndex) return 0;
-        const aIndex = (game.startingPlayerIndex + players.findIndex(p => p.id === a.id)) % players.length;
-        const bIndex = (game.startingPlayerIndex + players.findIndex(p => p.id === b.id)) % players.length;
-        return aIndex - bIndex;
+        const aIndex = players.findIndex(p => p.id === a.id);
+        const bIndex = players.findIndex(p => p.id === b.id);
+        const shiftedA = (aIndex - (game.startingPlayerIndex || 0) + players.length) % players.length;
+        const shiftedB = (bIndex - (game.startingPlayerIndex || 0) + players.length) % players.length;
+        return shiftedA - shiftedB;
     });
     
     return (
