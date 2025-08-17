@@ -91,10 +91,11 @@ export default function RoundCard() {
                                             )}
                                         </div>
                                         <p className="text-sm text-muted-foreground text-right">
-                                            <span className="font-bold text-red-600 dark:text-red-500">Fase {playerData.phase}</span>: <span className="font-semibold text-blue-600 dark:text-blue-400">{PHASES[playerData.phase - 1]}</span>
+                                            <span className="font-bold text-red-600 dark:text-red-500">{`Fase ${playerData.phase}`}</span>{`: `}
+                                            <span className="font-semibold text-blue-600 dark:text-blue-400">{PHASES[playerData.phase - 1]}</span>
                                         </p>
                                     </div>
-                                    <div className="flex items-center justify-end gap-2 md:gap-4">
+                                    <div className="flex items-center justify-between gap-2 md:gap-4">
                                         <div className="flex items-center space-x-2">
                                             <Checkbox
                                                 id={`phase-${player.id}`}
@@ -103,45 +104,47 @@ export default function RoundCard() {
                                             />
                                             <Label htmlFor={`phase-${player.id}`} className="text-sm md:text-base">Avanzó</Label>
                                         </div>
-                                        {gameMode === GameMode.WITH_POINTS && (
-                                            <div className="w-24 flex-1">
-                                            <Label htmlFor={`points-${player.id}`} className="sr-only">Puntos</Label>
-                                                <Input
-                                                    id={`points-${player.id}`}
-                                                    type="number"
-                                                    placeholder="Puntos"
-                                                    value={playerData.points ?? ''}
-                                                    onChange={(e) => handlePointsChange(player.id, e.target.value)}
-                                                    className="text-center text-sm md:text-base"
-                                                    disabled={playerData.completed}
-                                                />
-                                            </div>
-                                        )}
-                                        <AlertDialog>
-                                            <AlertDialogTrigger asChild>
-                                                <Button
-                                                    variant={'outline'}
-                                                    size="sm"
-                                                    disabled={!canCloseRound || otherPlayerPointsInvalid}
-                                                    title={!canCloseRound ? "El jugador debe avanzar de fase para poder cerrar." : otherPlayerPointsInvalid ? "Debes ingresar los puntos de los otros jugadores." : "Finalizar la ronda"}
-                                                >
-                                                    <Trophy className="mr-2 h-4 w-4" />
-                                                    Cerró
-                                                </Button>
-                                            </AlertDialogTrigger>
-                                            <AlertDialogContent>
-                                                <AlertDialogHeader>
-                                                    <AlertDialogTitle>¿Finalizar la Ronda?</AlertDialogTitle>
-                                                    <AlertDialogDescription>
-                                                        {`Confirmas que ${player.name} cerró la ronda. Se calcularán las puntuaciones y se avanzará a la siguiente ronda. Esta acción no se puede deshacer.`}
-                                                    </AlertDialogDescription>
-                                                </AlertDialogHeader>
-                                                <AlertDialogFooter>
-                                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                    <AlertDialogAction onClick={() => handleConfirmEndRound(player.id)}>Confirmar</AlertDialogAction>
-                                                </AlertDialogFooter>
-                                            </AlertDialogContent>
-                                        </AlertDialog>
+                                        <div className="flex items-center gap-2">
+                                            {gameMode === GameMode.WITH_POINTS && (
+                                                <div className="w-24">
+                                                <Label htmlFor={`points-${player.id}`} className="sr-only">Puntos</Label>
+                                                    <Input
+                                                        id={`points-${player.id}`}
+                                                        type="number"
+                                                        placeholder="Puntos"
+                                                        value={playerData.points ?? ''}
+                                                        onChange={(e) => handlePointsChange(player.id, e.target.value)}
+                                                        className="text-center text-sm md:text-base"
+                                                        disabled={playerData.completed}
+                                                    />
+                                                </div>
+                                            )}
+                                            <AlertDialog>
+                                                <AlertDialogTrigger asChild>
+                                                    <Button
+                                                        variant={'outline'}
+                                                        size="sm"
+                                                        disabled={!canCloseRound || otherPlayerPointsInvalid}
+                                                        title={!canCloseRound ? "El jugador debe avanzar de fase para poder cerrar." : otherPlayerPointsInvalid ? "Debes ingresar los puntos de los otros jugadores." : "Finalizar la ronda"}
+                                                    >
+                                                        <Trophy className="mr-2 h-4 w-4" />
+                                                        Cerró
+                                                    </Button>
+                                                </AlertDialogTrigger>
+                                                <AlertDialogContent>
+                                                    <AlertDialogHeader>
+                                                        <AlertDialogTitle>¿Finalizar la Ronda?</AlertDialogTitle>
+                                                        <AlertDialogDescription>
+                                                            {`Confirmas que ${player.name} cerró la ronda. Se calcularán las puntuaciones y se avanzará a la siguiente ronda. Esta acción no se puede deshacer.`}
+                                                        </AlertDialogDescription>
+                                                    </AlertDialogHeader>
+                                                    <AlertDialogFooter>
+                                                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                                        <AlertDialogAction onClick={() => handleConfirmEndRound(player.id)}>Confirmar</AlertDialogAction>
+                                                    </AlertDialogFooter>
+                                                </AlertDialogContent>
+                                            </AlertDialog>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
