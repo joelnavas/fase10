@@ -15,7 +15,6 @@ export default function RoundPlayerInputs() {
     const activeGameId = useGameStore(state => state.activeGameId);
     const game = useGameStore(state => activeGameId ? state.games[activeGameId] : null);
     const roundState = game?.roundState;
-    const activePlayerId = useGameStore(state => activeGameId ? state.games[activeGameId]?.roundState?.activePlayerId : null);
     const updateRoundPlayerData = useGameStore(state => state.updateRoundPlayerData);
     const endRound = useGameStore(state => state.endRound);
 
@@ -30,7 +29,6 @@ export default function RoundPlayerInputs() {
             if (!player || !roundState) return;
 
             const isFinalist = player.currentPhase === PHASES.length;
-            const wasCompleted = roundState.playerData[playerId].completed;
 
             // Only show toast if re-checking a finalist who was already in the advancement order
             if (isFinalist && data.completed === true && roundState.finalistsAdvancementOrder.includes(playerId)) {
@@ -81,10 +79,9 @@ export default function RoundPlayerInputs() {
                     <div key={player.id} className="p-4 rounded-lg bg-card shadow">
                         <div className="flex justify-between items-center mb-4">
                            <div className="flex items-center gap-2">
-                                <span className={`font-bold text-lg ${activePlayerId === player.id ? 'text-primary' : ''}`}>
+                                <span className="font-bold text-lg">
                                     {player.name}
                                 </span>
-                                {activePlayerId === player.id && <span className="text-xs font-semibold bg-primary text-primary-foreground px-2 py-0.5 rounded-full">Turno</span>}
                            </div>
                            <div className="text-right text-sm">
                                 <div className="font-semibold">Fase {data.phase > 10 ? 10 : data.phase}</div>
