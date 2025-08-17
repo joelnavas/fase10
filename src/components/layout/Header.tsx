@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Gamepad2, PlusCircle, History, Trophy } from "lucide-react";
+import { Gamepad2, PlusCircle, History, Trophy, HelpCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const Header = () => {
@@ -20,6 +20,9 @@ const Header = () => {
             </Button>
             <Button variant="ghost" asChild>
               <Link href="/stats"><Trophy className="mr-2 h-4 w-4" />Stats</Link>
+            </Button>
+             <Button variant="ghost" asChild>
+              <Link href="/instructions"><HelpCircle className="mr-2 h-4 w-4" />Indicaciones</Link>
             </Button>
           </nav>
         </div>
