@@ -15,7 +15,7 @@ export default function Home() {
           </div>
           <CardTitle className="text-4xl md:text-5xl font-bold font-headline">Phase Master</CardTitle>
           <CardDescription className="text-base md:text-lg pt-1 md:pt-2 px-4">
-            ¡Bienvenido al asistente definitivo para tus partidas de Phase 10! Olvídate del papel y lápiz y deja que Phase Master se encargue de todo. Nuestra aplicación gestiona automáticamente los puntajes, las fases de cada jugador y las complejas reglas de desempate, permitiéndote disfrutar del juego sin interrupciones. Ahorra tiempo, evita errores y obtén estadísticas detalladas para entender cómo se desarrolló cada partida y quién es el verdadero campeón. ¡Es hora de jugar más y contar menos!
+            ¡Bienvenido al asistente definitivo para Phase 10! Di adiós al engorroso proceso de usar papel y lápiz. Phase Master simplifica la gestión de tus partidas, manejando automáticamente los puntajes, las fases de cada jugador y las complejas reglas de desempate. Esto te permite disfrutar del juego sin interrupciones, ahorrar tiempo y evitar errores de conteo. Con nuestras estadísticas detalladas, podrás entender cómo se desarrolló cada partida y quién es el verdadero campeón. ¡Es hora de jugar más y contar menos!
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4 p-4 md:p-6">
