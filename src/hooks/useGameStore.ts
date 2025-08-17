@@ -74,7 +74,7 @@ export const useGameStore = create<GameState>()(
                 
                 const roundScores = Object.entries(game.roundState.playerData).map(([playerId, data]) => ({
                     playerId: playerId,
-                    points: playerId === closingPlayerId ? 0 : data.points,
+                    points: playerId === closingPlayerId ? 0 : (game.gameMode === GameMode.WITHOUT_POINTS && data.completed ? 0 : data.points),
                     phaseAchieved: data.completed,
                     phase: data.phase,
                 }));
@@ -128,7 +128,7 @@ export const useGameStore = create<GameState>()(
                             }
                         }
                     }
-                    if (!winner) {
+                    if (!winner && potentialWinners.length > 0) {
                         winner = potentialWinners.sort((a, b) => a.score - b.score)[0];
                     }
                 }
@@ -159,7 +159,19 @@ export const useGameStore = create<GameState>()(
             
                     const newRoundState = { ...game.roundState, playerData: { ...game.roundState.playerData } };
                     const currentPlayerData = { ...newRoundState.playerData[playerId] };
-                    const updatedPlayerData = { ...currentPlayerData, ...data };
+                    
+                    if (data.completed !== undefined) {
+                        currentPlayerData.completed = data.completed;
+                        if (game.gameMode === GameMode.WITHOUT_POINTS) {
+                             currentPlayerData.points = data.completed ? 0 : null;
+                        }
+                    }
+
+                    if (data.points !== undefined) {
+                        currentPlayerData.points = data.points;
+                    }
+                    
+                    const updatedPlayerData = { ...currentPlayerData };
             
                     newRoundState.playerData[playerId] = updatedPlayerData;
             

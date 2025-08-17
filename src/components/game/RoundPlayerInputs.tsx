@@ -82,6 +82,7 @@ export default function RoundPlayerInputs() {
     });
     
     const closingPlayer = players.find(p => p.id === closingPlayerId);
+    const activePlayerId = useGameStore(state => activeGameId ? state.games[activeGameId]?.roundState?.activePlayerId : null);
 
     return (
         <div className="space-y-4">
@@ -89,7 +90,7 @@ export default function RoundPlayerInputs() {
                 const data = playerData[player.id];
                 if (!data) return null;
 
-                const isPlayerTurn = player.id === roundState.activePlayerId;
+                const isPlayerTurn = player.id === activePlayerId;
 
                 return (
                     <div key={player.id} className={`p-4 rounded-lg shadow ${isPlayerTurn ? 'bg-primary/10' : 'bg-card'}`}>
@@ -159,7 +160,7 @@ export default function RoundPlayerInputs() {
                                 <ul className="mt-4 space-y-2 text-sm">
                                     {players.map(p => {
                                         const pData = playerData[p.id];
-                                        const finalPoints = p.id === closingPlayerId ? 0 : (pData.completed ? 0 : pData.points);
+                                        const finalPoints = p.id === closingPlayerId ? 0 : (game.gameMode === GameMode.WITHOUT_POINTS && pData.completed ? 0 : pData.points);
                                         return (
                                             <li key={p.id} className="flex items-center justify-between">
                                                 <span className="flex items-center gap-2">
