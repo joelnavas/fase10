@@ -1,45 +1,52 @@
 'use client';
-import { Player, PHASES } from '@/lib/types';
+import { Game, Player } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Trophy } from 'lucide-react';
-import { Progress } from '@/components/ui/progress';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useGameStore } from '@/hooks/useGameStore';
 
 interface PlayerScoresProps {
-    players: Player[];
+    game: Game;
 }
 
-export default function PlayerScores({ players }: PlayerScoresProps) {
-    const sortedPlayers = [...players].sort((a, b) => {
+export default function PlayerScores({ game }: PlayerScoresProps) {
+    const activePlayerId = useGameStore(state => state.games[game.id]?.roundState?.activePlayerId);
+
+    const sortedPlayers = [...game.players].sort((a, b) => {
         if (a.currentPhase !== b.currentPhase) {
             return b.currentPhase - a.currentPhase;
         }
         return a.score - b.score;
     });
 
+    const getClosedRoundsCount = (playerId: string) => {
+        return game.roundHistory.filter(round => round.closingPlayerId === playerId).length;
+    };
+
     return (
         <Card>
             <CardHeader>
-                <CardTitle className="font-headline text-2xl">Puntuaciones</CardTitle>
+                <CardTitle className="font-headline text-2xl">Tabla de Posiciones</CardTitle>
                 <CardDescription>Progreso de los jugadores en la partida.</CardDescription>
             </CardHeader>
             <CardContent>
-                <ul className="space-y-6">
-                    {sortedPlayers.map((player, index) => (
-                        <li key={player.id}>
-                            <div className="flex justify-between items-center mb-1">
-                                <div className="flex items-center gap-2">
-                                    {index === 0 && <Trophy className="h-5 w-5 text-yellow-500" />}
-                                    <span className="font-bold text-lg">{player.name}</span>
-                                </div>
-                                <span className="font-semibold text-lg">{player.score} pts</span>
-                            </div>
-                            <div className="text-sm text-muted-foreground mb-2">
-                                Fase {player.currentPhase > 10 ? 10 : player.currentPhase}: {PHASES[player.currentPhase > 10 ? 9 : player.currentPhase - 1]}
-                            </div>
-                             <Progress value={(player.currentPhase - 1) * 10} className="h-2" />
-                        </li>
-                    ))}
-                </ul>
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Jugador</TableHead>
+                            <TableHead className="text-center">Fase</TableHead>
+                            <TableHead className="text-center">Rondas Cerradas</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {sortedPlayers.map((player) => (
+                            <TableRow key={player.id} className={player.id === activePlayerId ? 'bg-red-100 dark:bg-red-900/30' : ''}>
+                                <TableCell className={`font-medium ${player.id === activePlayerId ? 'text-red-700 dark:text-red-400' : ''}`}>{player.name}</TableCell>
+                                <TableCell className="text-center font-semibold">{player.currentPhase > 10 ? '10' : player.currentPhase}</TableCell>
+                                <TableCell className="text-center font-semibold">{getClosedRoundsCount(player.id)}</TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
             </CardContent>
         </Card>
     );

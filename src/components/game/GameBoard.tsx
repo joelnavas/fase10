@@ -40,7 +40,7 @@ export default function GameBoard({ game: initialGame }: GameBoardProps) {
                     <GameStats game={game} />
                 </div>
                 <div className="space-y-8">
-                    <PlayerScores players={game.players} />
+                    <PlayerScores game={game} />
                     <GameControls onFinishGame={handleFinishGame} />
                 </div>
             </div>
