@@ -79,11 +79,14 @@ export default function RoundPlayerInputs() {
                 return (
                     <div key={player.id} className="p-4 rounded-lg bg-card shadow">
                         <div className="flex justify-between items-center mb-4">
-                           <div className="flex items-center gap-2">
-                                <span className={`font-bold text-lg ${activePlayerId === player.id ? 'text-primary' : ''}`}>
-                                    {player.name}
-                                </span>
-                                {activePlayerId === player.id && <span className="text-xs font-semibold bg-primary text-primary-foreground px-2 py-0.5 rounded-full">Turno</span>}
+                           <div className="flex flex-col items-start gap-1">
+                                <div className="flex items-center gap-2">
+                                    <span className={`font-bold text-lg ${activePlayerId === player.id ? 'text-primary' : ''}`}>
+                                        {player.name}
+                                    </span>
+                                    {activePlayerId === player.id && <span className="text-xs font-semibold bg-primary text-primary-foreground px-2 py-0.5 rounded-full">Turno</span>}
+                                </div>
+                                <span className="text-xs text-muted-foreground font-mono">ID de Turno: {activePlayerId}</span>
                            </div>
                            <div className="text-right text-sm">
                                 <div className="font-semibold">Fase {data.phase > 10 ? 10 : data.phase}</div>
