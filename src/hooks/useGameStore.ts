@@ -101,10 +101,8 @@ export const useGameStore = create<GameState>()(
                         if (!completedPhases.includes(player.currentPhase)) {
                             completedPhases.push(player.currentPhase);
                         }
-                        if (player.currentPhase < PHASES.length) {
+                        if (player.currentPhase <= PHASES.length) {
                              newPhase += 1;
-                        } else if (player.currentPhase === PHASES.length) {
-                             newPhase = PHASES.length + 1;
                         }
                     }
                      return { ...player, score: newScore, currentPhase: newPhase, completedPhases };
@@ -362,5 +360,3 @@ export const useGameStore = create<GameState>()(
         }
     )
 );
-
-    

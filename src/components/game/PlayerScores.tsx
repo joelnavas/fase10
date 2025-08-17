@@ -1,8 +1,9 @@
 'use client';
-import { Game, Player } from '@/lib/types';
+import { Game, Player, PHASES } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useGameStore } from '@/hooks/useGameStore';
+import { Trophy } from 'lucide-react';
 
 interface PlayerScoresProps {
     game: Game;
@@ -42,7 +43,15 @@ export default function PlayerScores({ game }: PlayerScoresProps) {
                         {sortedPlayers.map((player) => (
                             <TableRow key={player.id} className={player.id === activePlayerId ? 'bg-primary/10' : ''}>
                                 <TableCell className={`font-medium ${player.id === activePlayerId ? 'text-primary' : ''}`}>{player.name}</TableCell>
-                                <TableCell className="text-center font-semibold">{player.currentPhase > 10 ? '10' : player.currentPhase}</TableCell>
+                                <TableCell className="text-center font-semibold">
+                                    {player.currentPhase > PHASES.length ? (
+                                        <span className="flex items-center justify-center gap-2 text-green-600">
+                                            <Trophy className="h-4 w-4" /> Finalizó
+                                        </span>
+                                    ) : (
+                                        player.currentPhase
+                                    )}
+                                </TableCell>
                                  {game.gameMode === 'WITH_POINTS' && <TableCell className="text-center font-semibold">{player.score}</TableCell>}
                                 <TableCell className="text-center font-semibold">{getClosedRoundsCount(player.id)}</TableCell>
                             </TableRow>
