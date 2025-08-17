@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Game } from '@/lib/types';
 import PlayerScores from './PlayerScores';
 import RoundCard from './RoundCard';
@@ -18,14 +18,14 @@ export default function GameBoard({ game: initialGame }: GameBoardProps) {
     const endRound = useGameStore(state => state.endRound);
 
     // Subscribe to store changes
-     useState(() => 
+    useEffect(() => 
         useGameStore.subscribe(
             (state) => state.games[initialGame.id],
             (newGameState) => {
                 if (newGameState) setGame(newGameState);
             }
-        )
-    );
+        ),
+    [initialGame.id]);
     
     const handleEndRound = (closingPlayerId: string, scores: { playerId: string, points: number | null, phaseAchieved: boolean }[]) => {
         endRound(game.id, closingPlayerId, scores);

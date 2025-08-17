@@ -61,10 +61,7 @@ export const useGameStore = create<GameState>()(
                 });
             },
 
-            endRound: (gameId, closingPlayerId, roundScores) => {
-                let isFinished = false;
-                let nextRoundNumber = 0;
-
+             endRound: (gameId, closingPlayerId, roundScores) => {
                 set(state => {
                     const game = state.games[gameId];
                     if (!game || !game.roundState) return state;
@@ -95,18 +92,18 @@ export const useGameStore = create<GameState>()(
                             }
                         }
                     });
-
-                    isFinished = updatedPlayers.some(p => p.currentPhase > PHASES.length);
-                    nextRoundNumber = isFinished ? game.currentRound : game.currentRound + 1;
+                    
+                    const isFinished = updatedPlayers.some(p => p.currentPhase > PHASES.length);
+                    const nextRoundNumber = game.currentRound + 1;
 
                     const updatedGame: Game = {
                         ...game,
                         players: updatedPlayers,
                         roundHistory: [...game.roundHistory, newRound],
-                        currentRound: nextRoundNumber,
+                        currentRound: isFinished ? game.currentRound : nextRoundNumber,
                         updatedAt: new Date().toISOString(),
                         status: isFinished ? 'finished' : 'ongoing',
-                        roundState: null,
+                        roundState: null, // Set to null initially
                     };
 
                     if (isFinished) {
@@ -119,15 +116,25 @@ export const useGameStore = create<GameState>()(
                         }
                         updatedGame.winner = winner;
                         updatedGame.finishedAt = new Date().toISOString();
+                    } else {
+                        // If not finished, initialize the next round state
+                        updatedGame.roundState = {
+                            roundNumber: nextRoundNumber,
+                            startTime: new Date().toISOString(),
+                            activePlayerId: updatedPlayers[0].id,
+                            playerData: updatedPlayers.reduce((acc, player) => {
+                                acc[player.id] = {
+                                    phase: player.currentPhase,
+                                    completed: false,
+                                    points: null,
+                                };
+                                return acc;
+                            }, {} as RoundState['playerData'])
+                        };
                     }
-
-                    const games = { ...state.games, [gameId]: updatedGame };
-                    return { games };
+                    
+                    return { games: { ...state.games, [gameId]: updatedGame } };
                 });
-
-                if (!isFinished) {
-                    get().initializeRoundState(gameId, nextRoundNumber);
-                }
             },
 
             initializeRoundState: (gameId, roundNumber) => {
