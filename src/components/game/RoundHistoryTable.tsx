@@ -41,6 +41,13 @@ export default function RoundHistoryTable({ game }: RoundHistoryTableProps) {
         });
     });
 
+    const getOrdinal = (n: number) => {
+        const s = ["th", "st", "nd", "rd"];
+        const v = n % 100;
+        return n + (s[(v - 20) % 10] || s[v] || s[0]);
+    }
+
+
     return (
         <Card>
             <CardHeader>
@@ -91,13 +98,15 @@ export default function RoundHistoryTable({ game }: RoundHistoryTableProps) {
                                             }
                                             
                                             if(didFinishRace) {
+                                                const advancementOrder = round.finalistsAdvancementOrder?.indexOf(player.id);
+                                                const positionText = advancementOrder !== -1 ? ` (${getOrdinal(advancementOrder + 1)})` : '';
                                                 return (
                                                      <TableCell key={player.id} className="text-center">
                                                         <div className="flex flex-col items-center justify-center space-y-1">
                                                             {game.gameMode === GameMode.WITH_POINTS && <span className="font-semibold">{scoreData?.points ?? '-'}</span>}
                                                              <div className="flex items-center gap-1 font-semibold text-green-600">
                                                                 <CheckCircle className="h-4 w-4"/>
-                                                                <span>Finalizó</span>
+                                                                <span>Finalizó{game.gameMode === GameMode.WITHOUT_POINTS && positionText}</span>
                                                             </div>
                                                         </div>
                                                     </TableCell>
@@ -105,16 +114,16 @@ export default function RoundHistoryTable({ game }: RoundHistoryTableProps) {
                                             }
                                         }
 
-                                        // Default rendering for all other rounds
+                                        // Default rendering for all other rounds (and non-winner/non-finalists in the final round)
                                         return (
                                             <TableCell key={player.id} className="text-center">
                                                 <div className="flex flex-col items-center justify-center space-y-1">
                                                     {game.gameMode === GameMode.WITH_POINTS && <span className="font-semibold">{scoreData?.points ?? '-'}</span>}
-                                                    <div className={`flex items-center gap-1 text-xs font-medium ${didAdvance ? 'text-green-600' : 'text-red-600'}`}>
-                                                        {didAdvance ? <CheckCircle className="h-3 w-3"/> : <XCircle className="h-3 w-3" />}
+                                                    <div className={`flex items-center gap-1 text-sm font-medium ${didAdvance ? 'text-green-600' : 'text-red-600'}`}>
+                                                        {didAdvance ? <CheckCircle className="h-4 w-4"/> : <XCircle className="h-4 w-4" />}
                                                         <span>Fase {phaseToShow > 10 ? 10 : phaseToShow}</span>
                                                     </div>
-                                                    {round.closingPlayerId === player.id && <Trophy className="h-4 w-4 text-yellow-500" title="Cerró la ronda" />}
+                                                    {round.closingPlayerId === player.id && <Trophy className="h-4 w-4 mt-1 text-yellow-500" title="Cerró la ronda" />}
                                                 </div>
                                             </TableCell>
                                         );

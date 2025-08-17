@@ -23,6 +23,7 @@ export type Round = {
     closingPlayerId: string | null;
     scores: RoundScore[];
     duration: number; // in seconds
+    finalistsAdvancementOrder: string[]; // Array of player IDs, for tie-breaking
 };
 
 export type RoundState = {

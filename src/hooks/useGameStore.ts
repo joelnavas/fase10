@@ -86,7 +86,8 @@ export const useGameStore = create<GameState>()(
                     roundNumber: game.currentRound,
                     closingPlayerId: closingPlayerId,
                     scores: roundScores,
-                    duration: roundDuration
+                    duration: roundDuration,
+                    finalistsAdvancementOrder: game.roundState.finalistsAdvancementOrder,
                 };
 
                 const updatedPlayers = [...game.players].map(player => {
