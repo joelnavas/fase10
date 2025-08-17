@@ -14,11 +14,6 @@ export default function RoundHistoryTable({ history, players }: RoundHistoryTabl
         return null;
     }
 
-    // Helper function to get player's name
-    const getPlayerName = (playerId: string) => {
-        return players.find(p => p.id === playerId)?.name || 'N/A';
-    };
-    
     // Helper to format duration
     const formatDuration = (seconds: number) => {
         const h = Math.floor(seconds / 3600).toString().padStart(2, '0');
@@ -68,14 +63,16 @@ export default function RoundHistoryTable({ history, players }: RoundHistoryTabl
                                 {players.map(player => {
                                     const scoreData = round.scores.find(s => s.playerId === player.id);
                                     const phaseNumberAtRound = playerPhaseAtRound[round.roundNumber]?.[player.id] ?? 1;
-                                    
+                                    const didAdvance = scoreData?.phaseAchieved;
+                                    const phaseToShow = didAdvance ? phaseNumberAtRound + 1 : phaseNumberAtRound;
+
                                     return (
                                         <TableCell key={player.id} className="text-center">
                                             <div className="flex flex-col items-center justify-center space-y-1">
                                                 <span className="font-semibold">{scoreData?.points ?? '-'}</span>
-                                                <div className={`flex items-center gap-1 text-xs font-medium ${scoreData?.phaseAchieved ? 'text-green-600' : 'text-red-600'}`}>
-                                                    {scoreData?.phaseAchieved ? <CheckCircle className="h-3 w-3"/> : <XCircle className="h-3 w-3" />}
-                                                    <span>Fase {phaseNumberAtRound > 10 ? 10 : phaseNumberAtRound}</span>
+                                                <div className={`flex items-center gap-1 text-xs font-medium ${didAdvance ? 'text-green-600' : 'text-red-600'}`}>
+                                                    {didAdvance ? <CheckCircle className="h-3 w-3"/> : <XCircle className="h-3 w-3" />}
+                                                    <span>Fase {phaseToShow > 10 ? 10 : phaseToShow}</span>
                                                 </div>
                                                 {round.closingPlayerId === player.id && <Trophy className="h-4 w-4 text-yellow-500" title="Cerró la ronda" />}
                                             </div>
