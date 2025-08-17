@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -9,6 +10,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Player, PHASES, GameMode } from '@/lib/types';
 import { useGameStore } from '@/hooks/useGameStore';
 import { Trophy, Clock } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 
 export default function RoundCard() {
     const gameId = useGameStore.getState().activeGameId!;
@@ -55,8 +57,6 @@ export default function RoundCard() {
         endRound(gameId, closingPlayerId);
     };
 
-    const getPlayerForId = (id: string) => players.find(p => p.id === id);
-
     return (
         <Card className="shadow-lg">
             <CardHeader>
@@ -78,13 +78,18 @@ export default function RoundCard() {
                     {players.map(player => {
                         const playerData = roundState.playerData[player.id];
                         const canCloseRound = playerData.completed;
-                        const otherPlayerPointsInvalid = gameMode === GameMode.WITH_POINTS && Object.values(roundState.playerData).some((p, i) => players[i].id !== player.id && p.points === null);
+                        const otherPlayerPointsInvalid = gameMode === GameMode.WITH_POINTS && Object.values(roundState.playerData).some((p, i) => players[i].id !== player.id && p.points === null && !p.completed);
 
                         return (
                             <div key={player.id} className={`p-4 rounded-lg transition-all bg-card border`}>
                                 <div className="flex flex-col md:flex-row md:items-center md:justify-between">
                                     <div className="flex-1 mb-4 md:mb-0">
-                                        <h3 className="text-xl font-semibold">{player.name}</h3>
+                                        <div className="flex items-center gap-2 mb-1">
+                                            <h3 className="text-xl font-semibold">{player.name}</h3>
+                                            {player.id === roundState.activePlayerId && (
+                                                <Badge>Turno</Badge>
+                                            )}
+                                        </div>
                                         <p className="text-sm text-muted-foreground">
                                             <span className="font-bold text-red-600 dark:text-red-500">Fase {playerData.phase}</span>: <span className="font-semibold text-blue-600 dark:text-blue-400">{PHASES[playerData.phase - 1]}</span>
                                         </p>
