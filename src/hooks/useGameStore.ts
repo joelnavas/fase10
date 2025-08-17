@@ -90,38 +90,48 @@ export const useGameStore = create<GameState>()(
                 });
 
                 // --- 3. Check for Game Finish and Determine Winner ---
-                let isFinished = updatedPlayers.some(p => p.currentPhase > PHASES.length);
+                const potentialFinalists = game.players.filter(p => p.currentPhase === PHASES.length);
+                const didAfinalistComplete = roundScores.some(s => s.phase === PHASES.length && s.phaseAchieved);
+                let isFinished = didAfinalistComplete || updatedPlayers.some(p => p.currentPhase > PHASES.length);
+
                 let winner: Player | null = null;
 
                 if (isFinished) {
-                    const finalistsInRound = game.players.filter(p => p.currentPhase === PHASES.length);
-                    const advancingFinalists = roundScores.filter(s => s.phase === PHASES.length && s.phaseAchieved);
-                    const advancingFinalistIds = advancingFinalists.map(f => f.playerId);
+                    const advancingFinalistsData = roundScores.filter(s => s.phase === PHASES.length && s.phaseAchieved);
+                    const advancingFinalistIds = advancingFinalistsData.map(f => f.playerId);
                     const updatedAdvancingFinalists = updatedPlayers.filter(p => advancingFinalistIds.includes(p.id));
 
-                    // Rule 1: Single finalist advances, they win.
-                    if (finalistsInRound.length > 0 && advancingFinalists.length === 1) {
-                         winner = updatedPlayers.find(p => p.id === advancingFinalists[0].playerId) || null;
-                    } 
-                    // Rule 2: Multiple finalists
-                    else if (advancingFinalists.length > 1) {
-                        if (game.gameMode === GameMode.WITH_POINTS) {
-                            // b) WITH_POINTS: lowest score among advancing finalists wins
-                            winner = updatedAdvancingFinalists.sort((a, b) => a.score - b.score)[0];
-                        } else { // WITHOUT_POINTS
-                            const closerIsFinalist = advancingFinalistIds.includes(closingPlayerId);
-                            if (closerIsFinalist) {
-                                // b) WITHOUT_POINTS: Finalist who closed wins
-                                winner = updatedPlayers.find(p => p.id === closingPlayerId) || null;
-                            } else {
-                                // c) WITHOUT_POINTS: First finalist to advance wins
-                                const firstAdvancerId = game.roundState.finalistsAdvancementOrder[0];
-                                winner = updatedPlayers.find(p => p.id === firstAdvancerId) || null;
+                    // Rule 1: Single player in F10 advances
+                    if (potentialFinalists.length === 1 && advancingFinalistIds.includes(potentialFinalists[0].id)) {
+                        winner = updatedPlayers.find(p => p.id === potentialFinalists[0].id) || null;
+                    }
+                    // Rule 2: Multiple finalists in F10
+                    else if (potentialFinalists.length > 1) {
+                         // 2.a: Only one of the finalists advances
+                        if (advancingFinalistIds.length === 1) {
+                           winner = updatedPlayers.find(p => p.id === advancingFinalistIds[0]) || null;
+                        } 
+                        // 2.b: More than one finalist advances
+                        else if (advancingFinalistIds.length > 1) {
+                            if (game.gameMode === GameMode.WITH_POINTS) {
+                                // Gana el finalista con menos puntos.
+                                winner = updatedAdvancingFinalists.sort((a, b) => a.score - b.score)[0];
+                            } else { // SIN_PUNTOS
+                                const closerIsAdvancingFinalist = advancingFinalistIds.includes(closingPlayerId);
+                                if (closerIsAdvancingFinalist) {
+                                    // Gana el finalista que cerró.
+                                    winner = updatedPlayers.find(p => p.id === closingPlayerId) || null;
+                                } else {
+                                    // Gana el finalista que avanzó primero.
+                                    const firstAdvancerId = game.roundState.finalistsAdvancementOrder[0];
+                                    winner = updatedPlayers.find(p => p.id === firstAdvancerId) || null;
+                                }
                             }
                         }
-                    } else {
-                         // Fallback: if somehow game is finished but no specific winner rule applies,
-                        // find the player with the highest phase, then lowest score.
+                    }
+
+                    // Fallback if no specific rule applied but game is finished
+                    if (!winner) {
                          const sortedPlayers = updatedPlayers.sort((a, b) => {
                             if (a.currentPhase !== b.currentPhase) return b.currentPhase - a.currentPhase;
                             return a.score - b.score;
@@ -184,34 +194,33 @@ export const useGameStore = create<GameState>()(
                 set(state => {
                     const game = state.games[gameId];
                     if (!game || !game.roundState) return state;
-
-                    const currentPlayerData = game.roundState.playerData[playerId];
+            
                     const newRoundState = { ...game.roundState, playerData: { ...game.roundState.playerData } };
-                    
-                    const isFinalist = currentPlayerData.phase === PHASES.length;
-                    
-                    // Handle finalist advancement order for "Sin Puntos" tiebreaker
-                    let newAdvancementOrder = [...newRoundState.finalistsAdvancementOrder];
-                    if (isFinalist) {
-                        const indexInOrder = newAdvancementOrder.indexOf(playerId);
-                        if (data.completed === true && indexInOrder === -1) {
-                            newAdvancementOrder.push(playerId);
-                        } else if (data.completed === false && indexInOrder > -1) {
-                            newAdvancementOrder.splice(indexInOrder, 1);
-                        }
-                    }
-                    newRoundState.finalistsAdvancementOrder = newAdvancementOrder;
-
-
+                    const currentPlayerData = { ...newRoundState.playerData[playerId] };
                     const updatedPlayerData = { ...currentPlayerData, ...data };
             
-                    if (data.completed === true) {
+                    // Reset points based on completed status
+                    if (updatedPlayerData.completed) {
                         updatedPlayerData.points = 0;
-                    } else if (data.completed === false) {
+                    } else if (data.completed === false) { // Explicitly check for un-checking
                         updatedPlayerData.points = null;
                     }
             
                     newRoundState.playerData[playerId] = updatedPlayerData;
+            
+                    // Handle finalist advancement order for "Sin Puntos" tiebreaker
+                    const isFinalist = currentPlayerData.phase === PHASES.length;
+                    if (isFinalist) {
+                        let newAdvancementOrder = [...newRoundState.finalistsAdvancementOrder];
+                        const indexInOrder = newAdvancementOrder.indexOf(playerId);
+            
+                        if (updatedPlayerData.completed && indexInOrder === -1) {
+                            newAdvancementOrder.push(playerId);
+                        } else if (!updatedPlayerData.completed && indexInOrder > -1) {
+                            newAdvancementOrder.splice(indexInOrder, 1);
+                        }
+                        newRoundState.finalistsAdvancementOrder = newAdvancementOrder;
+                    }
             
                     return {
                         games: { ...state.games, [gameId]: { ...game, roundState: newRoundState, updatedAt: new Date().toISOString() } },
@@ -317,3 +326,5 @@ export const useGameStore = create<GameState>()(
         }
     )
 );
+
+    
