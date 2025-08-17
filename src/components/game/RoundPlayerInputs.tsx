@@ -4,7 +4,7 @@ import { GameMode, PHASES } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Label } from '@/components/ui/label';
 import { Trophy, CheckCircle, XCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -50,7 +50,6 @@ export default function RoundPlayerInputs() {
 
     const handleEndRound = () => {
         if(activeGameId && closingPlayerId) {
-            // Ensure closer's points are 0 for this round
             updateRoundPlayerData(activeGameId, closingPlayerId, { points: 0 });
             endRound(activeGameId, closingPlayerId);
             setIsAlertDialogOpen(false);
@@ -72,7 +71,6 @@ export default function RoundPlayerInputs() {
         if (game.gameMode === GameMode.WITH_POINTS) {
             for (const player of players) {
                  const pData = playerData[player.id];
-                // Only validate points for players who have NOT completed their phase and are NOT the closer
                 if (player.id !== playerId && !pData.completed) {
                     if (pData.points === null || pData.points <= 0) {
                          toast({
@@ -86,7 +84,6 @@ export default function RoundPlayerInputs() {
             }
         }
         
-        // If all checks pass, open the dialog
         setClosingPlayerId(playerId);
         setIsAlertDialogOpen(true);
     };
@@ -155,7 +152,7 @@ export default function RoundPlayerInputs() {
                             
                             <Button 
                                 size="sm" 
-                                variant={data.completed ? 'default' : 'secondary'}
+                                variant="default"
                                 onClick={() => handleAttemptClose(player.id)}
                                 className="w-full"
                             >
