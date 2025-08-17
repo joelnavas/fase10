@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { Gamepad2, PlusCircle, History, Trophy, HelpCircle } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Gamepad2 } from "lucide-react";
 
 const Header = () => {
   return (
@@ -12,18 +11,7 @@ const Header = () => {
             Phase Master
           </Link>
           <nav className="hidden md:flex items-center gap-2">
-            <Button variant="ghost" asChild>
-              <Link href="/new-game"><PlusCircle className="mr-2 h-4 w-4" />New Game</Link>
-            </Button>
-            <Button variant="ghost" asChild>
-              <Link href="/history"><History className="mr-2 h-4 w-4" />History</Link>
-            </Button>
-            <Button variant="ghost" asChild>
-              <Link href="/stats"><Trophy className="mr-2 h-4 w-4" />Stats</Link>
-            </Button>
-             <Button variant="ghost" asChild>
-              <Link href="/instructions"><HelpCircle className="mr-2 h-4 w-4" />Indicaciones</Link>
-            </Button>
+            {/* Navigation links can be added here */}
           </nav>
         </div>
       </div>

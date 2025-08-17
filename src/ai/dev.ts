@@ -1,2 +1,3 @@
 // Flows will be imported for their side effects in this file.
-import './flows/phase-master';
+// For example:
+// import './flows/flow-name';
