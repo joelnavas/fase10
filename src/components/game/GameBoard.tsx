@@ -29,6 +29,7 @@ import {
 import CorrectTurnDialog from './CorrectTurnDialog';
 import { cn } from '@/lib/utils';
 import RoundHistoryTable from './RoundHistoryTable';
+import { suggestionFlow } from '@/ai/flows/phase-master';
 
 export type RoundInputs = {
   [playerId: string]: {
@@ -69,7 +70,6 @@ export default function GameBoard({ gameId }: { gameId: string }) {
   const [game, setGame] = useState<Game | null>(null);
   const [roundInputs, setRoundInputs] = useState<RoundInputs>({});
   const { toast } = useToast();
-  const [isRoundOver, setIsRoundOver] = useState(false);
   const [showWinnerDialog, setShowWinnerDialog] = useState(false);
   const [isAddPlayerDialogOpen, setIsAddPlayerDialogOpen] = useState(false);
   const [isCorrectionDialogOpen, setIsCorrectionDialogOpen] = useState(false);
@@ -78,6 +78,9 @@ export default function GameBoard({ gameId }: { gameId: string }) {
   const [advancementOrder, setAdvancementOrder] = useState<string[]>([]);
   const [elapsedTime, setElapsedTime] = useState(0);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const [aiSuggestion, setAiSuggestion] = useState('');
+  const [isSuggestionLoading, setIsSuggestionLoading] = useState(false);
+
 
   const startTimer = useCallback((startTime: string) => {
     if (timerRef.current) clearInterval(timerRef.current);
@@ -108,7 +111,10 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     }
     setRoundInputs(initialState);
     setAdvancementOrder([]);
-    setIsRoundOver(false);
+    setElapsedTime(0);
+    if(currentGame.roundStartTime) {
+        startTimer(currentGame.roundStartTime);
+    }
   }, [startTimer]);
 
   useEffect(() => {
@@ -204,7 +210,6 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     if (game.gameMode === 'no_points') {
       roundAdvancements = advancementOrder;
     } else {
-      // For points mode, all who advanced are equal for winning purposes
       roundAdvancements = Object.entries(roundInputs)
         .filter(([, input]) => input.advanced)
         .map(([playerId]) => playerId);
@@ -234,7 +239,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
 
         if (game.gameMode === 'points') {
             winner = playersCompletingPhase10.sort((a, b) => a.totalScore - b.totalScore)[0];
-        } else { // 'no_points' mode
+        } else {
             const closerIsFinalist = finalistIds.has(closerPlayerId);
 
             if (playersCompletingPhase10.length === 1) {
@@ -246,7 +251,6 @@ export default function GameBoard({ gameId }: { gameId: string }) {
                 if (firstFinalistAdvancer) {
                     winner = newPlayerStates.find(p => p.playerId === firstFinalistAdvancer.playerId);
                 } else {
-                    // Fallback: lowest score among finalists if somehow no advancer is found (should not happen)
                     winner = playersCompletingPhase10.sort((a, b) => a.totalScore - b.totalScore)[0];
                 }
             }
@@ -279,32 +283,13 @@ export default function GameBoard({ gameId }: { gameId: string }) {
     setConfirmEndRound(null);
 
     if (!winner) {
-      setIsRoundOver(true);
-      toast({ title: `Ronda ${game.currentRound} Finalizada`, description: `Revisa los puntajes y continúa a la siguiente ronda.` });
+      toast({ title: `Ronda ${game.currentRound} Finalizada`, description: `Iniciando ronda ${updatedGame.currentRound}.` });
+      initializeRoundState(updatedGame);
     }
-  }, [game, roundInputs, updateGame, toast, confirmEndRound, advancementOrder]);
-
-  const handleStartNextRound = () => {
-    if (!game) return;
-    initializeRoundState(game);
-    setElapsedTime(0);
-    
-    // Update game state with new roundStartTime
-    const updatedGame = {...game, roundStartTime: new Date().toISOString() };
-    updateGame(updatedGame);
-    setGame(updatedGame);
-    startTimer(updatedGame.roundStartTime!);
-  };
+  }, [game, roundInputs, updateGame, toast, confirmEndRound, advancementOrder, initializeRoundState]);
 
   const handleAddPlayer = (playerName: string) => {
-    if (!game || isRoundOver) {
-      toast({
-        title: "No se puede agregar jugador",
-        description: "Solo puedes agregar jugadores mientras una ronda está activa.",
-        variant: "destructive",
-      });
-      return;
-    }
+    if (!game) return;
 
     const newPlayer: Player = { id: crypto.randomUUID(), name: playerName };
     const newPlayerState: PlayerState = {
@@ -378,6 +363,30 @@ export default function GameBoard({ gameId }: { gameId: string }) {
 
     setIsCorrectTurnDialogOpen(false);
   };
+
+  const handleGetSuggestion = useCallback(async () => {
+    if (!game) return;
+    setIsSuggestionLoading(true);
+    setAiSuggestion('');
+    try {
+      const currentPlayerState = game.playerStates.find(p => p.playerId === game.currentPlayerTurnId);
+      if (!currentPlayerState) return;
+
+      const suggestion = await suggestionFlow({
+        playerPhase: currentPlayerState.currentPhase,
+        playerScore: currentPlayerState.totalScore,
+        otherPlayers: game.playerStates
+            .filter(p => p.playerId !== game.currentPlayerTurnId)
+            .map(p => ({ phase: p.currentPhase, score: p.totalScore })),
+      });
+      setAiSuggestion(suggestion);
+    } catch (error) {
+        console.error("Error getting suggestion:", error);
+        setAiSuggestion('No se pudo obtener una sugerencia en este momento.');
+    } finally {
+        setIsSuggestionLoading(false);
+    }
+}, [game]);
   
   if (!isStoreInitialized || !game) {
     return (
@@ -462,7 +471,7 @@ export default function GameBoard({ gameId }: { gameId: string }) {
                   {game.status === 'ongoing' && ' Registra el progreso y cierra la ronda.'}
                 </CardDescription>
               </div>
-               {game.status === 'ongoing' && !isRoundOver && (
+               {game.status === 'ongoing' && (
                 <div className="flex items-center gap-4">
                   <div className="flex items-center gap-2 font-mono text-lg p-2 rounded-md bg-black/10 dark:bg-white/10">
                     <Clock className="h-5 w-5" />
@@ -490,47 +499,41 @@ export default function GameBoard({ gameId }: { gameId: string }) {
       </div>
       
       <div className="flex-grow space-y-8 pb-8">
-        {isRoundOver ? (
-          <Card className="text-center p-6">
-              <CardTitle className="text-2xl font-headline">Resultados de la Ronda {game.currentRound - 1}</CardTitle>
-              <CardDescription className="mb-4">¡Ronda completada! Revisa la tabla de posiciones.</CardDescription>
-              <Leaderboard 
-                playerStates={game.playerStates} 
-                players={game.players} 
-                gameMode={game.gameMode} 
-                currentPlayerTurnId={game.currentPlayerTurnId}
-                roundHistory={game.roundHistory}
-                gameStatus={game.status}
-                winner={game.winner}
-              />
-              <Button size="lg" onClick={handleStartNextRound} className="mt-6">
-                  <Play className="mr-2 h-5 w-5" />
-                  Iniciar Ronda {game.currentRound}
-              </Button>
-          </Card>
-        ) : (
-          <>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 auto-rows-fr">
-                  {game.players.map(p => {
-                      const playerState = game.playerStates.find(ps => ps.playerId === p.id);
-                      if (!playerState) return null;
-                      const advancementPos = game.gameMode === 'no_points' ? advancementOrder.indexOf(p.id) + 1 : 0;
-                      return (
-                          <PlayerCard
-                              key={playerState.playerId}
-                              player={playerState}
-                              gameMode={game.gameMode}
-                              roundInputs={roundInputs[playerState.playerId]}
-                              onInputChange={handlePlayerInputChange}
-                              onCloseRound={() => handleEndRound(playerState.playerId)}
-                              isCurrentTurn={playerState.playerId === game.currentPlayerTurnId}
-                              advancementPosition={advancementPos}
-                          />
-                      )
-                  })}
-              </div>
-          </>
-        )}
+        <>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 auto-rows-fr">
+                {game.players.map(p => {
+                    const playerState = game.playerStates.find(ps => ps.playerId === p.id);
+                    if (!playerState) return null;
+                    const advancementPos = game.gameMode === 'no_points' ? advancementOrder.indexOf(p.id) + 1 : 0;
+                    return (
+                        <PlayerCard
+                            key={playerState.playerId}
+                            player={playerState}
+                            gameMode={game.gameMode}
+                            roundInputs={roundInputs[playerState.playerId]}
+                            onInputChange={handlePlayerInputChange}
+                            onCloseRound={() => handleEndRound(playerState.playerId)}
+                            isCurrentTurn={playerState.playerId === game.currentPlayerTurnId}
+                            advancementPosition={advancementPos}
+                        />
+                    )
+                })}
+            </div>
+        </>
+        
+        <Card>
+            <CardHeader>
+                <CardTitle>Sugerencia de la IA</CardTitle>
+                <CardDescription>Pide una recomendación a la IA basada en el estado actual de la partida.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                {isSuggestionLoading && <p>Obteniendo sugerencia...</p>}
+                {aiSuggestion && !isSuggestionLoading && <p className="prose dark:prose-invert">{aiSuggestion}</p>}
+                <Button onClick={handleGetSuggestion} disabled={isSuggestionLoading} className="mt-4">
+                    Obtener Sugerencia
+                </Button>
+            </CardContent>
+        </Card>
 
         <Leaderboard 
           playerStates={game.playerStates} 

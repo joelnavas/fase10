@@ -1,3 +1,4 @@
+
 import {
   Accordion,
   AccordionContent,
@@ -78,7 +79,7 @@ export default function InstructionsPage() {
                     </Accordion>
                 </InstructionStep>
                  <InstructionStep title="Continuar a la Siguiente Ronda">
-                    <p>Después de confirmar el cierre de una ronda, la aplicación mostrará un resumen de los resultados y la tabla de posiciones actualizada. Luego, simplemente presiona el botón <strong>&quot;Iniciar Ronda X&quot;</strong> para continuar con la siguiente.</p>
+                    <p>Después de confirmar el cierre de una ronda, la aplicación avanzará automáticamente a la siguiente, actualizando el tablero y la tabla de posiciones.</p>
                 </InstructionStep>
                  <InstructionStep title="Opciones Adicionales Durante la Ronda">
                     <p>Puedes agregar nuevos jugadores, corregir la fase/puntaje de alguien, o ajustar el turno actual usando los botones de la parte superior del tablero de juego.</p>
@@ -110,7 +111,7 @@ export default function InstructionsPage() {
                 <AccordionItem value="item-2">
                     <AccordionTrigger className="text-xl font-semibold">Modalidad: Sin Puntos</AccordionTrigger>
                     <AccordionContent className="prose prose-sm max-w-none text-muted-foreground space-y-4 pt-2">
-                       <p>El ganador se determina según los siguientes escenarios en la ronda final:</p>
+                       <p>El ganador se determina según los siguientes scenarios en la ronda final:</p>
                         <ul className="list-disc pl-5 space-y-2">
                             <li><strong>Un solo finalista:</strong> Si solo un jugador completa la Fase 10 y avanza, se convierte en el ganador automáticamente al cerrar esa ronda.</li>
                             <li><strong>Varios finalistas (un finalista cierra):</strong> Si varios jugadores completan la Fase 10 y uno de <i>esos finalistas</i> cierra la ronda, ese jugador es el ganador.</li>
