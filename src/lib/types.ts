@@ -37,6 +37,7 @@ export type Game = {
     players: Player[];
     gameMode: GameMode;
     currentRound: number;
+    startingPlayerIndex: number;
     roundHistory: Round[];
     status: 'ongoing' | 'finished';
     winner?: Player | null;

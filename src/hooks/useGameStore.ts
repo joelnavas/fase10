@@ -6,12 +6,12 @@ import { Game, Player, Round, RoundState, PHASES } from '@/lib/types';
 type GameState = {
     games: Record<string, Game>;
     activeGameId: string | null;
-    initGame: (game: Game) => void;
+    initGame: (game: Omit<Game, 'startingPlayerIndex'>) => void;
     getGame: (id: string) => Game | undefined;
     setActiveGameId: (id: string | null) => void;
     getActiveGame: () => Game | undefined;
     endRound: (gameId: string, closingPlayerId: string) => void;
-    initializeRoundState: (gameId: string, roundNumber: number) => void;
+    initializeRoundState: (gameId: string) => void;
     updateRoundPlayerData: (gameId: string, playerId: string, data: { completed?: boolean; points?: number | null }) => void;
     finishGame: (gameId: string) => void;
     deleteGame: (gameId: string) => void;
@@ -27,12 +27,16 @@ export const useGameStore = create<GameState>()(
             activeGameId: null,
 
             initGame: (game) => {
+                const gameWithTurn: Game = {
+                    ...game,
+                    startingPlayerIndex: 0,
+                }
                 set(state => ({
-                    games: { ...state.games, [game.id]: game },
+                    games: { ...state.games, [game.id]: gameWithTurn },
                     activeGameId: game.id,
                 }));
                  if (game.status === 'ongoing') {
-                    get().initializeRoundState(game.id, game.currentRound);
+                    get().initializeRoundState(game.id);
                 }
             },
 
@@ -84,13 +88,15 @@ export const useGameStore = create<GameState>()(
                 });
                 
                 const isFinished = updatedPlayers.some(p => p.currentPhase > PHASES.length);
-                const nextRoundNumber = game.currentRound + 1;
+                
+                const nextStartingPlayerIndex = (game.startingPlayerIndex + 1) % game.players.length;
 
                 const updatedGame: Game = {
                     ...game,
                     players: updatedPlayers,
                     roundHistory: [...game.roundHistory, newRound],
-                    currentRound: isFinished ? game.currentRound : nextRoundNumber,
+                    currentRound: isFinished ? game.currentRound : game.currentRound + 1,
+                    startingPlayerIndex: isFinished ? game.startingPlayerIndex : nextStartingPlayerIndex,
                     updatedAt: new Date().toISOString(),
                     status: isFinished ? 'finished' : 'ongoing',
                     roundState: null,
@@ -111,19 +117,19 @@ export const useGameStore = create<GameState>()(
                 set({ games: { ...state.games, [gameId]: updatedGame } });
 
                 if (!isFinished) {
-                    get().initializeRoundState(gameId, nextRoundNumber);
+                    get().initializeRoundState(gameId);
                 }
             },
 
-            initializeRoundState: (gameId, roundNumber) => {
+            initializeRoundState: (gameId) => {
                 set(state => {
                     const game = state.games[gameId];
-                    if (!game) return state;
+                    if (!game || game.status !== 'ongoing') return state;
 
                     const roundState: RoundState = {
-                        roundNumber,
+                        roundNumber: game.currentRound,
                         startTime: new Date().toISOString(),
-                        activePlayerId: game.players[0].id,
+                        activePlayerId: game.players[game.startingPlayerIndex].id,
                         closingPlayerId: null,
                         playerData: game.players.reduce((acc, player) => {
                             acc[player.id] = {
@@ -149,9 +155,7 @@ export const useGameStore = create<GameState>()(
                     const currentPlayerData = game.roundState.playerData[playerId];
                     const updatedPlayerData = { ...currentPlayerData, ...data };
             
-                    // If a player completes the phase, their points for the round should be 0.
-                    // If they are un-marked, points should be clearable again.
-                    if (updatedPlayerData.completed) {
+                    if (data.completed) {
                         updatedPlayerData.points = 0;
                     } else if (data.completed === false) {
                         updatedPlayerData.points = null;
@@ -181,7 +185,6 @@ export const useGameStore = create<GameState>()(
                     if (finishers.length > 0) {
                          winner = finishers.sort((a, b) => a.score - b.score)[0];
                     } else {
-                        // If no one completed all phases, winner is the one with highest phase and lowest score
                         const sortedPlayers = [...game.players].sort((a, b) => {
                             if (a.currentPhase !== b.currentPhase) {
                                 return b.currentPhase - a.currentPhase;
