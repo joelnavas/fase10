@@ -3,7 +3,7 @@
 import { useGameStore } from "@/hooks/useGameStore";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "../ui/card";
 import { Button } from "../ui/button";
-import { Play, Trash2, Gamepad2 } from "lucide-react";
+import { Play, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
 import ClientOnlyDate from "../shared/ClientOnlyDate";
@@ -37,7 +37,7 @@ export default function OngoingGamesList() {
             <div className="space-y-4">
                 {ongoingGames.map(game => (
                     <Card key={game.id} className="hover:bg-muted/50 transition-colors">
-                       <Link href={`/game/${game.id}`} className="block">
+                        <Link href={`/game/${game.id}`} className="block">
                             <CardHeader>
                                 <CardTitle className="flex items-center justify-between">
                                     <span>Partida del <ClientOnlyDate dateString={game.createdAt} format="datetime" /></span>
@@ -50,17 +50,19 @@ export default function OngoingGamesList() {
                             <CardContent>
                                 <p>Ronda actual: {game.currentRound}</p>
                             </CardContent>
-                            <CardFooter className="flex justify-end gap-2">
-                                <Button variant="destructive" size="sm" onClick={(e) => handleDelete(game.id, e)}>
-                                    <Trash2 className="mr-2 h-4 w-4" />
-                                    Cancelar
-                                 </Button>
-                                <Button size="sm">
+                        </Link>
+                        <CardFooter className="flex justify-end gap-2">
+                            <Button variant="destructive" size="sm" onClick={(e) => handleDelete(game.id, e)}>
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                Cancelar
+                                </Button>
+                            <Button asChild size="sm">
+                                <Link href={`/game/${game.id}`}>
                                     <Play className="mr-2 h-4 w-4" />
                                     Continuar Partida
-                                </Button>
-                            </CardFooter>
-                        </Link>
+                                </Link>
+                            </Button>
+                        </CardFooter>
                     </Card>
                 ))}
             </div>
