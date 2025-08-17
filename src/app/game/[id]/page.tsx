@@ -1,51 +1,49 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import { useGameStore } from '@/hooks/useGameStore';
 import GameBoard from '@/components/game/GameBoard';
 import { Game } from '@/lib/types';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Loader2 } from 'lucide-react';
 
 export default function GamePage() {
-    const router = useRouter();
     const params = useParams();
     const gameId = params.id as string;
 
-    const [game, setGame] = useState<Game | null | undefined>(undefined);
-    const getGame = useGameStore(state => state.getGame);
+    const game = useGameStore(state => state.games[gameId]);
     const setActiveGameId = useGameStore(state => state.setActiveGameId);
-
-    useEffect(() => {
-        const foundGame = getGame(gameId);
-        setGame(foundGame);
-        if (foundGame) {
-            setActiveGameId(gameId);
-        }
-    }, [gameId, getGame, setActiveGameId]);
+    const getGame = useGameStore(state => state.getGame);
     
+    const [isLoading, setIsLoading] = useState(true);
+
     useEffect(() => {
-        const unsubscribe = useGameStore.subscribe(
-            (state) => state.games[gameId],
-            (newGameState) => {
-                setGame(newGameState);
-            }
-        );
-        return () => unsubscribe();
-    }, [gameId]);
+        // Set the active game ID in the store as soon as the page loads.
+        // This is the single source of truth for which game is being viewed.
+        setActiveGameId(gameId);
+        
+        // Check if the game exists. We need a brief moment to allow the store to hydrate.
+        setTimeout(() => {
+             const foundGame = getGame(gameId);
+             if (foundGame === undefined) {
+                // Still loading from persisted storage
+             } else {
+                 setIsLoading(false);
+             }
+        }, 100); // A small delay to ensure the store is ready.
 
+    }, [gameId, setActiveGameId, getGame]);
 
-    if (game === undefined) {
+    if (isLoading) {
         return <div className="flex justify-center items-center h-64"><Loader2 className="h-8 w-8 animate-spin" /></div>;
     }
 
-    if (game === null) {
+    if (!game) {
         return (
-            <div className="text-center">
-                <h1 className="text-2xl font-bold">Partida no encontrada</h1>
-                <p>La partida que buscas no existe o ha sido eliminada.</p>
+            <div className="text-center p-8">
+                <h1 className="text-2xl font-bold font-headline">Partida no encontrada</h1>
+                <p className="text-muted-foreground mt-2">La partida que buscas no existe o ha sido eliminada.</p>
                 <Button asChild className="mt-4">
                     <Link href="/">Volver al inicio</Link>
                 </Button>
@@ -53,9 +51,5 @@ export default function GamePage() {
         );
     }
     
-    if (game.status === 'finished') {
-        return <GameBoard game={game} isReadOnly={true} />;
-    }
-
-    return <GameBoard game={game} />;
+    return <GameBoard />;
 }

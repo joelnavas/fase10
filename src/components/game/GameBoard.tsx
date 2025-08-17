@@ -29,15 +29,18 @@ const headerColors = [
 ];
 
 
-export default function GameBoard({ game: initialGame, isReadOnly = false }: GameBoardProps) {
+export default function GameBoard() {
     const activeGameId = useGameStore(state => state.activeGameId);
-    const game = useGameStore(state => activeGameId ? state.games[activeGameId] : initialGame);
+    const game = useGameStore(state => activeGameId ? state.games[activeGameId] : null);
+    
+    const isReadOnly = game?.status === 'finished';
     const [view, setView] = useState<GameView>(isReadOnly ? 'scores' : 'round');
     
-    // Ensure view is updated if readOnly status changes
     useEffect(() => {
         if (isReadOnly) {
             setView('scores');
+        } else {
+            setView('round');
         }
     }, [isReadOnly]);
 
@@ -47,7 +50,7 @@ export default function GameBoard({ game: initialGame, isReadOnly = false }: Gam
     
     const renderView = () => {
         if (isReadOnly && view === 'round') {
-             return null; // Don't render round inputs in read-only
+             return null;
         }
 
         switch (view) {
@@ -117,9 +120,4 @@ export default function GameBoard({ game: initialGame, isReadOnly = false }: Gam
             </div>
         </div>
     );
-}
-
-interface GameBoardProps {
-    game: Game;
-    isReadOnly?: boolean;
 }
