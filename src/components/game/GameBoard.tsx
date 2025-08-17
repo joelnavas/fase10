@@ -33,13 +33,13 @@ export default function GameBoard({ game: initialGame }: GameBoardProps) {
 
     return (
         <div className="space-y-8">
+            {game.roundState && (
+                <div className="sticky top-[65px] z-10">
+                    <RoundCard />
+                </div>
+            )}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 <div className="lg:col-span-2 space-y-8">
-                    {game.roundState && (
-                        <div className="sticky top-[65px] z-10">
-                            <RoundCard />
-                        </div>
-                    )}
                      <PlayerScores game={game} />
                      <GameStats game={game} />
                 </div>
