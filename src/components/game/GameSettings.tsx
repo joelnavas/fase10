@@ -42,7 +42,7 @@ export default function GameSettings() {
         }
     };
     
-    const handlePlayerDetailChange = (playerId: string, field: 'name' | 'score', value: string) => {
+    const handlePlayerDetailChange = (playerId: string, field: 'name' | 'score', value: string | number) => {
         setEditablePlayers(prev => prev.map(p => {
             if (p.id === playerId) {
                 if (field === 'score') {
@@ -131,7 +131,14 @@ export default function GameSettings() {
                                          </div>
                                         <div>
                                             <Label htmlFor={`score-${player.id}`}>Puntos Totales</Label>
-                                            <Input id={`score-${player.id}`} type="number" value={player.score} onChange={e => handlePlayerDetailChange(player.id, 'score', e.target.value)} />
+                                            <Input 
+                                                id={`score-${player.id}`} 
+                                                type="number" 
+                                                value={player.score} 
+                                                onChange={e => handlePlayerDetailChange(player.id, 'score', e.target.value)} 
+                                                disabled={game?.currentRound === 1}
+                                            />
+                                            {game?.currentRound === 1 && <p className="text-xs text-muted-foreground mt-1">Los puntos se pueden editar a partir de la ronda 2.</p>}
                                         </div>
                                      </div>
                                      <Button size="sm" variant="outline" className="w-full" onClick={() => handleSetTurn(player.id)} disabled={game?.roundState?.activePlayerId === player.id}>

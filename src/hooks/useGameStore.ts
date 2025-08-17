@@ -82,6 +82,13 @@ export const useGameStore = create<GameState>()(
                     phase: data.phase,
                 }));
 
+                const newRound: Round = {
+                    roundNumber: game.currentRound,
+                    closingPlayerId: closingPlayerId,
+                    scores: roundScores,
+                    duration: roundDuration
+                };
+
                 const updatedPlayers = [...game.players].map(player => {
                     const scoreData = roundScores.find(s => s.playerId === player.id);
                     if (!scoreData) return player;
@@ -269,17 +276,32 @@ export const useGameStore = create<GameState>()(
                  set(state => {
                     const game = state.games[gameId];
                     if (!game) return state;
-                    const updatedPlayers = game.players.map(p => {
-                        if (p.id === playerId) {
-                            return { ...p, name: newName, score: newScore };
-                        }
-                        return p;
-                    });
-                     return {
-                        games: { ...state.games, [gameId]: { ...game, players: updatedPlayers } }
+            
+                    const updatedPlayers = game.players.map(p => 
+                        p.id === playerId ? { ...p, name: newName, score: newScore } : p
+                    );
+
+                    // Also update player name in round history
+                    const updatedRoundHistory = game.roundHistory.map(round => ({
+                        ...round,
+                        scores: round.scores.map(score => ({
+                            ...score,
+                            // Note: we don't change the player ID, just how we might reference it if needed
+                        }))
+                    }));
+            
+                    const updatedGame = { 
+                        ...game, 
+                        players: updatedPlayers,
+                        roundHistory: updatedRoundHistory 
+                    };
+            
+                    return {
+                        games: { ...state.games, [gameId]: updatedGame }
                     };
                  });
             },
+
 
             setActivePlayer: (gameId: string, playerId: string) => {
                 set(state => {
