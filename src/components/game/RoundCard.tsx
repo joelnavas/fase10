@@ -82,19 +82,19 @@ export default function RoundCard() {
 
                         return (
                             <div key={player.id} className={`p-3 md:p-4 rounded-lg transition-all bg-card border`}>
-                                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
-                                    <div className="flex-1 mb-3 sm:mb-0">
-                                        <div className="flex items-center gap-2 mb-1">
+                                <div className="flex flex-col gap-3">
+                                    <div className="flex justify-between items-center w-full">
+                                        <div className="flex items-center gap-2">
                                             <h3 className="text-lg md:text-xl font-semibold">{player.name}</h3>
                                             {player.id === roundState.activePlayerId && (
                                                 <Badge>Turno</Badge>
                                             )}
                                         </div>
-                                        <p className="text-sm text-muted-foreground">
+                                        <p className="text-sm text-muted-foreground text-right">
                                             <span className="font-bold text-red-600 dark:text-red-500">Fase {playerData.phase}</span>: <span className="font-semibold text-blue-600 dark:text-blue-400">{PHASES[playerData.phase - 1]}</span>
                                         </p>
                                     </div>
-                                    <div className="flex flex-wrap items-center gap-2 md:gap-4">
+                                    <div className="flex flex-wrap items-center justify-end gap-2 md:gap-4">
                                         <div className="flex items-center space-x-2">
                                             <Checkbox
                                                 id={`phase-${player.id}`}
