@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Label } from '@/components/ui/label';
-import { Trophy, CheckCircle, XCircle } from 'lucide-react';
+import { Flag, CheckCircle, XCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useState } from 'react';
 
@@ -148,7 +148,7 @@ export default function RoundPlayerInputs() {
                                 onClick={() => handleAttemptClose(player.id)}
                                 disabled={!data.completed}
                             >
-                                <Trophy className="mr-2 h-4 w-4"/>
+                                <Flag className="mr-2 h-4 w-4"/>
                                 Cerró
                             </Button>
                         </div>

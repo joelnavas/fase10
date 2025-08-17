@@ -2,7 +2,7 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableCaption } from '@/components/ui/table';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Round, Game, GameMode } from '@/lib/types';
-import { Trophy, Clock, CheckCircle, XCircle } from 'lucide-react';
+import { Flag, Clock, CheckCircle, XCircle, Trophy } from 'lucide-react';
 
 interface RoundHistoryTableProps {
     game: Game;
@@ -42,7 +42,7 @@ export default function RoundHistoryTable({ game }: RoundHistoryTableProps) {
     });
     
     const getOrdinalSuffix = (n: number) => {
-      if (typeof n !== 'number' || isNaN(n)) return '';
+      if (typeof n !== 'number' || isNaN(n) || n < 1) return '';
       return `${n}º`;
     };
 
@@ -122,7 +122,7 @@ export default function RoundHistoryTable({ game }: RoundHistoryTableProps) {
                                                         {didAdvance ? <CheckCircle className="h-4 w-4"/> : <XCircle className="h-4 w-4" />}
                                                         <span>Fase {phaseToShow > 10 ? 10 : phaseToShow}</span>
                                                     </div>
-                                                    {round.closingPlayerId === player.id && <Trophy className="h-4 w-4 mt-1 text-yellow-500" title="Cerró la ronda" />}
+                                                    {round.closingPlayerId === player.id && <Flag className="h-4 w-4 mt-1 text-blue-600" title="Cerró la ronda" />}
                                                 </div>
                                             </TableCell>
                                         );
@@ -141,7 +141,7 @@ export default function RoundHistoryTable({ game }: RoundHistoryTableProps) {
                         Resultados de cada ronda.
                         <CheckCircle className="inline h-3 w-3 mx-1 text-green-600"/> indica fase completada.
                         <XCircle className="inline h-3 w-3 mx-1 text-red-600"/> indica fase no completada.
-                        <Trophy className="inline h-4 w-4 mx-1 text-yellow-500"/> indica quién cerró.
+                        <Flag className="inline h-4 w-4 mx-1 text-blue-600"/> indica quién cerró.
                     </TableCaption>
                 </Table>
             </CardContent>
