@@ -62,6 +62,9 @@ export const useGameStore = create<GameState>()(
             },
 
             endRound: (gameId, closingPlayerId, roundScores) => {
+                let isFinished = false;
+                let nextRoundNumber = 0;
+
                 set(state => {
                     const game = state.games[gameId];
                     if (!game || !game.roundState) return state;
@@ -93,13 +96,14 @@ export const useGameStore = create<GameState>()(
                         }
                     });
 
-                    const isFinished = updatedPlayers.some(p => p.currentPhase > PHASES.length);
+                    isFinished = updatedPlayers.some(p => p.currentPhase > PHASES.length);
+                    nextRoundNumber = isFinished ? game.currentRound : game.currentRound + 1;
 
                     const updatedGame: Game = {
                         ...game,
                         players: updatedPlayers,
                         roundHistory: [...game.roundHistory, newRound],
-                        currentRound: isFinished ? game.currentRound : game.currentRound + 1,
+                        currentRound: nextRoundNumber,
                         updatedAt: new Date().toISOString(),
                         status: isFinished ? 'finished' : 'ongoing',
                         roundState: null,
@@ -120,10 +124,9 @@ export const useGameStore = create<GameState>()(
                     const games = { ...state.games, [gameId]: updatedGame };
                     return { games };
                 });
-                const game = get().games[gameId];
-                 if (game.status === 'ongoing') {
-                    // Automatically start the next round
-                    get().initializeRoundState(gameId, game.currentRound);
+
+                if (!isFinished) {
+                    get().initializeRoundState(gameId, nextRoundNumber);
                 }
             },
 
