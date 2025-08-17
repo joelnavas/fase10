@@ -1,5 +1,4 @@
 'use client';
-import { useState, useEffect } from 'react';
 import { useGameStore } from '@/hooks/useGameStore';
 import { GameMode, PHASES } from '@/lib/types';
 import { Button } from '@/components/ui/button';
@@ -9,9 +8,10 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Label } from '@/components/ui/label';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Trophy, CheckCircle, XCircle } from 'lucide-react';
-
+import { useToast } from '@/hooks/use-toast';
 
 export default function RoundPlayerInputs() {
+    const { toast } = useToast();
     const activeGameId = useGameStore(state => state.activeGameId);
     const game = useGameStore(state => activeGameId ? state.games[activeGameId] : null);
     const roundState = game?.roundState;
@@ -24,7 +24,22 @@ export default function RoundPlayerInputs() {
     const { playerData } = roundState;
 
     const handlePlayerChange = (playerId: string, data: { completed?: boolean; points?: number | null }) => {
-        if(activeGameId) updateRoundPlayerData(activeGameId, playerId, data);
+        if(activeGameId) {
+            const player = players.find(p => p.id === playerId);
+            const isFinalist = player?.currentPhase === PHASES.length;
+            const wasCompleted = roundState.playerData[playerId].completed;
+
+            // Notify user if changing advancement order of a finalist
+            if (isFinalist && data.completed === true && roundState.finalistsAdvancementOrder.includes(playerId)) {
+                 toast({
+                    title: "Orden de Avance Actualizado",
+                    description: `Has vuelto a marcar a ${player.name}. Revisa el orden de avance de los finalistas, ya que podría afectar al ganador.`,
+                    variant: 'default',
+                 });
+            }
+
+            updateRoundPlayerData(activeGameId, playerId, data);
+        }
     };
 
     const handleEndRound = (closingPlayerId: string) => {
@@ -46,8 +61,9 @@ export default function RoundPlayerInputs() {
     };
     
     const sortedPlayers = [...players].sort((a, b) => {
-        const aIndex = (game.startingPlayerIndex + game.players.indexOf(a)) % game.players.length;
-        const bIndex = (game.startingPlayerIndex + game.players.indexOf(b)) % game.players.length;
+        if (!game.startingPlayerIndex) return 0;
+        const aIndex = (game.startingPlayerIndex + players.findIndex(p => p.id === a.id)) % players.length;
+        const bIndex = (game.startingPlayerIndex + players.findIndex(p => p.id === b.id)) % players.length;
         return aIndex - bIndex;
     });
     

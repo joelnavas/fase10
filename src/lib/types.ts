@@ -30,6 +30,7 @@ export type RoundState = {
     startTime: string; // ISO string
     activePlayerId: string;
     closingPlayerId: string | null;
+    finalistsAdvancementOrder: string[]; // Array of player IDs, for tie-breaking
     playerData: {
         [playerId: string]: {
             phase: number;

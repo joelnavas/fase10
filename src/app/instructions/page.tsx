@@ -54,12 +54,31 @@ export default function InstructionsPage() {
                         </AccordionItem>
                         <AccordionItem value="item-4">
                             <AccordionTrigger className="text-lg md:text-xl">4. Finalizar la Partida</AccordionTrigger>
-                            <AccordionContent className="text-base space-y-2 pl-6">
-                                <p>La partida termina automáticamente cuando uno o más jugadores completan la Fase 10.</p>
-                                <ul className="list-disc pl-6 space-y-1">
-                                    <li><strong>Modalidad "Con Puntos":</strong> Si un solo jugador completa la fase 10, es el ganador. Si varios la completan en la misma ronda, gana el que tenga el <strong>menor puntaje total</strong>.</li>
-                                    <li><strong>Modalidad "Sin Puntos":</strong> El primer jugador en completar la Fase 10 es el ganador.</li>
-                                </ul>
+                            <AccordionContent className="text-base space-y-4 pl-6">
+                                <div>
+                                    <h4 className="font-semibold text-base mb-2">Reglas Generales de Finalización</h4>
+                                    <p className="mb-2">La partida termina automáticamente cuando uno o más jugadores completan la Fase 10 al final de una ronda. Un jugador es considerado "finalista" si está en la Fase 10 durante esa ronda decisiva.</p>
+                                     <ul className="list-disc pl-5 space-y-1">
+                                        <li><strong>Ganador Único:</strong> Si solo un jugador está en la Fase 10 y la completa, se convierte en el ganador automáticamente, sin importar el modo de juego.</li>
+                                        <li><strong>Múltiples Finalistas:</strong> Si varios jugadores están en la Fase 10 en la misma ronda, se aplican las siguientes reglas de desempate.</li>
+                                    </ul>
+                                </div>
+                                <div className="p-4 bg-muted/50 rounded-lg">
+                                    <h5 className="font-bold mb-2">Desempate en Modalidad "Con Puntos"</h5>
+                                    <ul className="list-decimal pl-5 space-y-1">
+                                        <li>Si solo un finalista completa la Fase 10, ese jugador gana.</li>
+                                        <li>Si varios finalistas completan la Fase 10 en la misma ronda, el ganador es el finalista que tenga el <strong>menor puntaje total acumulado</strong>.</li>
+                                    </ul>
+                                </div>
+                                 <div className="p-4 bg-muted/50 rounded-lg">
+                                    <h5 className="font-bold mb-2">Desempate en Modalidad "Sin Puntos"</h5>
+                                    <ul className="list-decimal pl-5 space-y-1">
+                                        <li>Si solo un finalista completa la Fase 10, ese jugador gana.</li>
+                                        <li>Si varios finalistas completan la Fase 10 y <strong>uno de ellos cierra la ronda</strong>, ese finalista que cerró es el ganador.</li>
+                                        <li>Si varios finalistas completan la Fase 10 pero <strong>cierra un jugador que no era finalista</strong>, el ganador es el finalista que haya <strong>completado su fase primero</strong> en esa ronda. La aplicación registra el orden en que se marcan las casillas "Avanzó".</li>
+                                    </ul>
+                                </div>
+                                
                                 <p>Si necesitas abandonar una partida, puedes eliminarla desde la lista de "Partidas en Curso" en la pantalla principal.</p>
                             </AccordionContent>
                         </AccordionItem>
