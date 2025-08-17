@@ -1,64 +1,86 @@
 'use client';
-import { Button } from '@/components/ui/button';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { useState, useEffect } from 'react';
+import { Game } from '@/lib/types';
+import PlayerScores from './PlayerScores';
+import RoundPlayerInputs from './RoundPlayerInputs';
+import RoundHistoryTable from './RoundHistoryTable';
+import GameStats from './GameStats';
+import GameViewToggle from './GameViewToggle';
+import RoundHeader from './RoundHeader';
 import { useGameStore } from '@/hooks/useGameStore';
-import { useRouter } from 'next/navigation';
+import { Button } from '../ui/button';
+import { ArrowLeft } from 'lucide-react';
 
-interface GameControlsProps {
-    onFinishGame: () => void;
-}
+type GameView = 'round' | 'scores' | 'stats' | 'history';
 
-export default function GameControls({ onFinishGame }: GameControlsProps) {
-    const router = useRouter();
-    const gameId = useGameStore(state => state.activeGameId);
-    const deleteGame = useGameStore(state => state.deleteGame);
+export default function GameBoard({ game: initialGame }: GameBoardProps) {
+    const [game, setGame] = useState(initialGame);
+    const [view, setView] = useState<GameView>('round');
 
-    const handleDeleteGame = () => {
-        if (gameId) {
-            deleteGame(gameId);
-            router.push('/');
+    // Subscribe to store changes
+    useEffect(() => 
+        useGameStore.subscribe(
+            (state) => state.games[initialGame.id],
+            (newGameState) => {
+                if (newGameState) setGame(newGameState);
+            }
+        ),
+    [initialGame.id]);
+    
+    const renderView = () => {
+        switch (view) {
+            case 'scores':
+                return <PlayerScores game={game} />;
+            case 'stats':
+                return <GameStats game={game} />;
+            case 'history':
+                return <RoundHistoryTable history={game.roundHistory} players={game.players} />;
+            case 'round':
+            default:
+                return game.roundState ? <RoundPlayerInputs /> : <p>Cargando ronda...</p>;
+        }
+    };
+    
+    const getTitleForView = (currentView: GameView) => {
+        switch(currentView) {
+            case 'scores': return 'Tabla de Posiciones';
+            case 'stats': return 'Rondas por Fase';
+            case 'history': return 'Historial por Ronda';
+            default: return '';
         }
     }
 
-    return (
-        <div className="flex flex-col gap-2">
-            <AlertDialog>
-                <AlertDialogTrigger asChild>
-                    <Button variant="outline">Finalizar Partida Manualmente</Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>¿Finalizar la partida?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            Esto terminará la partida actual y determinará un ganador basado en la fase más alta y la puntuación más baja.
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                        <AlertDialogAction onClick={onFinishGame}>Confirmar</AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
 
-            <AlertDialog>
-                <AlertDialogTrigger asChild>
-                    <Button variant="destructive">Eliminar Partida</Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>¿Estás seguro de eliminar esta partida?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            Esta acción es permanente y no se puede deshacer. Se borrará todo el historial y las estadísticas asociadas a esta partida.
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleDeleteGame} className="bg-destructive hover:bg-destructive/90">
-                            Sí, eliminar
-                        </AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
+    return (
+        <div className="space-y-4">
+            <div className="sticky top-[65px] z-10 bg-background/80 backdrop-blur-sm -mx-4 px-4 py-2 border-b">
+                {game.roundState && <RoundHeader />}
+            </div>
+            
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+                <div className="lg:col-span-2 space-y-4">
+                   {view !== 'round' && (
+                       <div className="flex justify-between items-center">
+                           <h2 className="text-2xl font-bold font-headline">{getTitleForView(view)}</h2>
+                           <Button variant="outline" onClick={() => setView('round')}>
+                                <ArrowLeft className="mr-2 h-4 w-4" />
+                                Volver a la Ronda
+                            </Button>
+                       </div>
+                   )}
+                   <div className="min-h-[400px]">
+                     {renderView()}
+                   </div>
+                </div>
+
+                <div className="space-y-4 lg:sticky top-[140px]">
+                    <GameViewToggle currentView={view} setView={setView} />
+                </div>
+            </div>
         </div>
     );
+}
+
+interface GameBoardProps {
+    game: Game;
 }

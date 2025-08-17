@@ -4,7 +4,6 @@ import { Game } from '@/lib/types';
 import PlayerScores from './PlayerScores';
 import RoundPlayerInputs from './RoundPlayerInputs';
 import RoundHistoryTable from './RoundHistoryTable';
-import GameControls from './GameControls';
 import GameStats from './GameStats';
 import GameViewToggle from './GameViewToggle';
 import RoundHeader from './RoundHeader';
@@ -17,7 +16,6 @@ type GameView = 'round' | 'scores' | 'stats' | 'history';
 export default function GameBoard({ game: initialGame }: GameBoardProps) {
     const [game, setGame] = useState(initialGame);
     const [view, setView] = useState<GameView>('round');
-    const finishGame = useGameStore(state => state.finishGame);
 
     // Subscribe to store changes
     useEffect(() => 
@@ -29,10 +27,6 @@ export default function GameBoard({ game: initialGame }: GameBoardProps) {
         ),
     [initialGame.id]);
     
-    const handleFinishGame = () => {
-        finishGame(game.id);
-    };
-
     const renderView = () => {
         switch (view) {
             case 'scores':
@@ -81,7 +75,6 @@ export default function GameBoard({ game: initialGame }: GameBoardProps) {
 
                 <div className="space-y-4 lg:sticky top-[140px]">
                     <GameViewToggle currentView={view} setView={setView} />
-                    <GameControls onFinishGame={handleFinishGame} />
                 </div>
             </div>
         </div>
