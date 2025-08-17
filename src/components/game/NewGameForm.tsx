@@ -1,3 +1,4 @@
+
 'use client';
 
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -17,7 +18,7 @@ const playerSchema = z.object({
 });
 
 const formSchema = z.object({
-    players: z.array(playerSchema).min(2, "Se requieren al menos 2 jugadores.").max(6, "No puede haber más de 6 jugadores."),
+    players: z.array(playerSchema).min(2, "Se requieren al menos 2 jugadores."),
     gameMode: z.nativeEnum(GameMode),
 });
 
@@ -85,19 +86,17 @@ export default function NewGameForm() {
                             />
                         ))}
                     </div>
-                    {fields.length < 6 && (
-                         <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            className="mt-4"
-                            onClick={() => append({ name: "" })}
-                        >
-                            <UserPlus className="mr-2 h-4 w-4" />
-                            Añadir Jugador
-                        </Button>
-                    )}
-                     <FormMessage>{form.formState.errors.players?.message}</FormMessage>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="mt-4"
+                        onClick={() => append({ name: "" })}
+                    >
+                        <UserPlus className="mr-2 h-4 w-4" />
+                        Añadir Jugador
+                    </Button>
+                    <FormMessage>{form.formState.errors.players?.message}</FormMessage>
                 </div>
 
                 <FormField
