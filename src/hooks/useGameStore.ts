@@ -20,6 +20,7 @@ type GameState = {
     addPlayerToGame: (gameId: string, playerName: string) => void;
     updatePlayerDetails: (gameId: string, playerId: string, newName: string, newScore: number) => void;
     setActivePlayer: (gameId: string, playerId: string) => void;
+    getGamesByPlayerId: (playerId: string) => Game[];
 };
 
 const createNewRoundState = (roundNumber: number, players: Player[], startingPlayerIndex: number): RoundState => {
@@ -314,6 +315,13 @@ export const useGameStore = create<GameState>()(
             getFinishedGames: () => {
                  const { games } = get();
                 return Object.values(games).filter(g => g.status === 'finished').sort((a, b) => new Date(b.finishedAt || 0).getTime() - new Date(a.finishedAt || 0).getTime());
+            },
+
+            getGamesByPlayerId: (playerId: string) => {
+                const { games } = get();
+                return Object.values(games)
+                    .filter(game => game.players.some(p => p.id === playerId))
+                    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
             },
 
             getPlayerStats: (playerId: string) => {
