@@ -70,14 +70,15 @@ export const useGameStore = create<GameState>()(
                 const game = state.games[gameId];
                 if (!game || !game.roundState) return;
 
-                // --- 1. Calculate Round Results ---
                 const roundDuration = (new Date().getTime() - new Date(game.roundState.startTime).getTime()) / 1000;
+                
                 const roundScores = Object.entries(game.roundState.playerData).map(([playerId, data]) => ({
                     playerId: playerId,
-                    points: data.points ?? 0,
+                    points: playerId === closingPlayerId ? 0 : data.points ?? 0,
                     phaseAchieved: data.completed,
                     phase: data.phase,
                 }));
+
                 const newRound: Round = {
                     roundNumber: game.currentRound,
                     closingPlayerId: closingPlayerId,
@@ -85,7 +86,6 @@ export const useGameStore = create<GameState>()(
                     duration: roundDuration,
                 };
 
-                // --- 2. Update Player Totals ---
                 const updatedPlayers = [...game.players].map(player => {
                     const scoreData = roundScores.find(s => s.playerId === player.id);
                     if (!scoreData) return player;
@@ -98,66 +98,55 @@ export const useGameStore = create<GameState>()(
                         if (!completedPhases.includes(player.currentPhase)) {
                             completedPhases.push(player.currentPhase);
                         }
-                        // The phase is only incremented if they haven't reached the max phase
                         if (player.currentPhase < PHASES.length) {
                              newPhase += 1;
                         } else if (player.currentPhase === PHASES.length) {
-                             // This signals they are a potential winner
                              newPhase = PHASES.length + 1;
                         }
                     }
                      return { ...player, score: newScore, currentPhase: newPhase, completedPhases };
                 });
 
-                // --- 3. Check for Game Finish and Determine Winner ---
                 const potentialWinners = updatedPlayers.filter(p => p.currentPhase > PHASES.length);
                 let isFinished = potentialWinners.length > 0;
                 let winner: Player | null = null;
                 
                 if (isFinished) {
-                    // Scenario 1: Only one player finished phase 10 in this round. They are the winner.
                     if (potentialWinners.length === 1) {
                         winner = potentialWinners[0];
                     } 
-                    // Scenario 2: Multiple players finished phase 10 in this round. Tie-breaker logic needed.
                     else { 
                         if (game.gameMode === GameMode.WITH_POINTS) {
-                            // Winner is the one with the lowest score among those who finished.
                             winner = potentialWinners.sort((a, b) => a.score - b.score)[0];
-                        } else { // GameMode.WITHOUT_POINTS
+                        } else { 
                             const closerIsPotentialWinner = potentialWinners.some(p => p.id === closingPlayerId);
-                            // If the player who closed the round is one of the winners, they win.
                             if (closerIsPotentialWinner) {
                                 winner = updatedPlayers.find(p => p.id === closingPlayerId) || null;
                             } else {
-                                // If the closer is not a winner, the winner is the first one who marked "Avanzó" among finalists.
                                 const firstAdvancerId = game.roundState.finalistsAdvancementOrder[0];
                                 winner = updatedPlayers.find(p => p.id === firstAdvancerId) || null;
                             }
                         }
                     }
-                     // Fallback in case tie-breaker fails, though it shouldn't happen with the logic above.
                     if (!winner) {
                         winner = potentialWinners.sort((a, b) => a.score - b.score)[0];
                     }
                 }
                 
-                // --- 4. Update Game State ---
                 const nextStartingPlayerIndex = (game.startingPlayerIndex + 1) % game.players.length;
                 const nextRoundNumber = isFinished ? game.currentRound : game.currentRound + 1;
-                const nextStartingIdx = isFinished ? game.startingPlayerIndex : nextStartingPlayerIndex;
 
                 const updatedGame: Game = {
                     ...game,
                     players: updatedPlayers,
                     roundHistory: [...game.roundHistory, newRound],
                     currentRound: nextRoundNumber,
-                    startingPlayerIndex: nextStartingIdx,
+                    startingPlayerIndex: nextStartingPlayerIndex,
                     updatedAt: new Date().toISOString(),
                     status: isFinished ? 'finished' : 'ongoing',
                     winner: winner,
                     finishedAt: isFinished ? new Date().toISOString() : undefined,
-                    roundState: isFinished ? null : createNewRoundState(nextRoundNumber, updatedPlayers, nextStartingIdx),
+                    roundState: isFinished ? null : createNewRoundState(nextRoundNumber, updatedPlayers, nextStartingPlayerIndex),
                 };
 
                 set({ games: { ...state.games, [gameId]: updatedGame } });
@@ -172,16 +161,8 @@ export const useGameStore = create<GameState>()(
                     const currentPlayerData = { ...newRoundState.playerData[playerId] };
                     const updatedPlayerData = { ...currentPlayerData, ...data };
             
-                    // Reset points based on completed status
-                    if (updatedPlayerData.completed) {
-                        updatedPlayerData.points = 0;
-                    } else if (data.completed === false) { // Explicitly check for un-checking
-                        updatedPlayerData.points = null;
-                    }
-            
                     newRoundState.playerData[playerId] = updatedPlayerData;
             
-                    // Handle finalist advancement order for "Sin Puntos" tiebreaker
                     const player = game.players.find(p => p.id === playerId);
                     const isFinalist = player?.currentPhase === PHASES.length;
 
@@ -301,5 +282,3 @@ export const useGameStore = create<GameState>()(
         }
     )
 );
-
-    

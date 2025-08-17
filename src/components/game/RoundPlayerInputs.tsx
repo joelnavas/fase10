@@ -15,7 +15,6 @@ export default function RoundPlayerInputs() {
     const activeGameId = useGameStore(state => state.activeGameId);
     const game = useGameStore(state => activeGameId ? state.games[activeGameId] : null);
     
-    // This is the correct way to get the active player ID, same as PlayerScores.tsx
     const activePlayerId = useGameStore(state => activeGameId ? state.games[activeGameId]?.roundState?.activePlayerId : null);
     
     const roundState = game?.roundState;
@@ -34,7 +33,6 @@ export default function RoundPlayerInputs() {
 
             const isFinalist = player.currentPhase === PHASES.length;
 
-            // Only show toast if re-checking a finalist who was already in the advancement order
             if (isFinalist && data.completed === true && roundState.finalistsAdvancementOrder.includes(playerId)) {
                  toast({
                     title: "Orden de Avance Actualizado",
@@ -59,12 +57,10 @@ export default function RoundPlayerInputs() {
 
         if (game.gameMode === GameMode.WITH_POINTS) {
             for (const player of players) {
-                // Skip the check for the closing player
                 if (player.id === closingPlayerId) continue;
                 
                 const otherPlayerData = playerData[player.id];
 
-                // If the other player has NOT completed the phase, their points must be > 0
                 if (!otherPlayerData.completed) {
                     if (otherPlayerData.points === null || otherPlayerData.points <= 0) {
                         return { canClose: false, reason: `Ingresa un puntaje válido (> 0) para ${player.name}.` };
@@ -127,7 +123,6 @@ export default function RoundPlayerInputs() {
                                         placeholder="Puntos"
                                         value={data.points === null ? '' : String(data.points)}
                                         onChange={(e) => handlePlayerChange(player.id, { points: e.target.value === '' ? null : Number(e.target.value) })}
-                                        disabled={data.completed}
                                         className="text-center"
                                     />
                                 </div>
@@ -166,17 +161,21 @@ export default function RoundPlayerInputs() {
                                             <span className="font-bold">{player.name}</span> cerrará la ronda {roundState.roundNumber}.
                                             Se calcularán los puntajes y se avanzará a la siguiente ronda.
                                             <ul className="mt-4 space-y-2 text-sm">
-                                                {players.map(p => (
-                                                    <li key={p.id} className="flex items-center justify-between">
-                                                        <span className="flex items-center gap-2">
-                                                            {playerData[p.id].completed ? <CheckCircle className="h-4 w-4 text-green-500" /> : <XCircle className="h-4 w-4 text-red-500" />}
-                                                            {p.name}
-                                                        </span>
-                                                        <span className="font-mono bg-muted px-2 py-0.5 rounded">
-                                                            {gameMode === 'WITH_POINTS' ? `${playerData[p.id].points ?? 0} pts` : '✔️'}
-                                                        </span>
-                                                    </li>
-                                                ))}
+                                                {players.map(p => {
+                                                    const pData = playerData[p.id];
+                                                    const finalPoints = p.id === player.id ? 0 : pData.points;
+                                                    return (
+                                                        <li key={p.id} className="flex items-center justify-between">
+                                                            <span className="flex items-center gap-2">
+                                                                {pData.completed ? <CheckCircle className="h-4 w-4 text-green-500" /> : <XCircle className="h-4 w-4 text-red-500" />}
+                                                                {p.name}
+                                                            </span>
+                                                            <span className="font-mono bg-muted px-2 py-0.5 rounded">
+                                                                {gameMode === 'WITH_POINTS' ? `${finalPoints ?? 0} pts` : '✔️'}
+                                                            </span>
+                                                        </li>
+                                                    )
+                                                })}
                                             </ul>
                                         </AlertDialogDescription>
                                     </AlertDialogHeader>
