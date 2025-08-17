@@ -6,7 +6,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { CheckCircle2, Gamepad2, Play, Trophy } from "lucide-react"
+import { CheckCircle2, Gamepad2, Play, Trophy, History, BarChart, ExternalLink } from "lucide-react"
 
 const InstructionStep = ({ title, children }: { title: string, children: React.ReactNode }) => (
   <li className="flex items-start gap-4">
@@ -67,7 +67,7 @@ export default function InstructionsPage() {
                         <AccordionItem value="item-1">
                             <AccordionTrigger>Modalidad: Con Puntos</AccordionTrigger>
                             <AccordionContent>
-                                <p>Antes de cerrar la ronda, debes registrar los puntos que cada jugador (excepto el que cierra) tiene en su mano. Todos los jugadores, hayan avanzado de fase o no, suman a su total los puntos de las cartas que les quedaron. El único jugador que no suma puntos es el que cierra la ronda, ya que no tiene cartas.</p>
+                                <p>Antes de cerrar la ronda, debes registrar los puntos de las cartas que cada jugador (excepto el que cierra) tiene en su mano. Todos los jugadores, hayan avanzado de fase o no, suman puntos a su total. El único jugador que no suma puntos es quien cierra la ronda, ya que se queda sin cartas.</p>
                             </AccordionContent>
                         </AccordionItem>
                         <AccordionItem value="item-2">
@@ -111,7 +111,7 @@ export default function InstructionsPage() {
                 <AccordionItem value="item-2">
                     <AccordionTrigger className="text-xl font-semibold">Modalidad: Sin Puntos</AccordionTrigger>
                     <AccordionContent className="prose prose-sm max-w-none text-muted-foreground space-y-4 pt-2">
-                       <p>El ganador se determina según los siguientes scenarios en la ronda final:</p>
+                       <p>El ganador se determina según los siguientes escenarios en la ronda final:</p>
                         <ul className="list-disc pl-5 space-y-2">
                             <li><strong>Un solo finalista:</strong> Si solo un jugador completa la Fase 10 y avanza, se convierte en el ganador automáticamente al cerrar esa ronda.</li>
                             <li><strong>Varios finalistas (un finalista cierra):</strong> Si varios jugadores completan la Fase 10 y uno de <i>esos finalistas</i> cierra la ronda, ese jugador es el ganador.</li>
@@ -120,6 +120,40 @@ export default function InstructionsPage() {
                     </AccordionContent>
                 </AccordionItem>
             </Accordion>
+        </CardContent>
+      </Card>
+
+      <div className="my-8" />
+
+       <Card>
+        <CardHeader>
+            <CardTitle className="flex items-center gap-2 font-headline">Funcionalidades Adicionales</CardTitle>
+            <CardDescription>Descubre otras herramientas que Phase Master ofrece.</CardDescription>
+        </CardHeader>
+        <CardContent>
+            <ul className="space-y-8">
+                <li className="flex items-start gap-4">
+                    <History className="h-6 w-6 text-primary flex-shrink-0 mt-1" />
+                    <div>
+                        <h4 className="font-semibold text-lg">Historial de Partidas</h4>
+                        <p className="text-muted-foreground">Aquí encontrarás una lista de todas las partidas que has finalizado. Puedes hacer clic en cualquiera de ellas para revisar el tablero de juego final, las posiciones y las estadísticas detalladas de esa partida en específico.</p>
+                    </div>
+                </li>
+                <li className="flex items-start gap-4">
+                    <BarChart className="h-6 w-6 text-primary flex-shrink-0 mt-1" />
+                    <div>
+                        <h4 className="font-semibold text-lg">Estadísticas de Jugadores</h4>
+                        <p className="text-muted-foreground">Esta sección muestra un ranking de todos los jugadores basado en su número de victorias. Es una forma rápida de ver quién es el campeón reinante de Phase 10 entre tu grupo de amigos.</p>
+                    </div>
+                </li>
+                <li className="flex items-start gap-4">
+                    <ExternalLink className="h-6 w-6 text-primary flex-shrink-0 mt-1" />
+                    <div>
+                        <h4 className="font-semibold text-lg">Métricas y Costos</h4>
+                        <p className="text-muted-foreground">Esta página proporciona un enlace directo a la Consola de Firebase. Desde allí, puedes monitorear el uso de la aplicación, ver analíticas de cómo interactúan los usuarios y gestionar los costos asociados a los servicios de IA de Genkit si decides usarlos.</p>
+                    </div>
+                </li>
+            </ul>
         </CardContent>
       </Card>
     </div>
