@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useEffect } from 'react';
 import { Game } from '@/lib/types';
@@ -37,10 +38,10 @@ export default function GameBoard({ game: initialGame }: GameBoardProps) {
                     {game.roundState && (
                         <RoundCard />
                     )}
-                    <GameStats game={game} />
+                     <PlayerScores game={game} />
+                     <GameStats game={game} />
                 </div>
                 <div className="space-y-8">
-                    <PlayerScores game={game} />
                     <GameControls onFinishGame={handleFinishGame} />
                 </div>
             </div>
