@@ -59,27 +59,6 @@ export default function OngoingGamesList() {
                                     <Button asChild>
                                         <Link href={`/game/${game.id}`}>Continuar Partida</Link>
                                     </Button>
-                                    <AlertDialog>
-                                        <AlertDialogTrigger asChild>
-                                            <Button variant="ghost" size="icon">
-                                                <Trash2 className="h-5 w-5 text-destructive" />
-                                            </Button>
-                                        </AlertDialogTrigger>
-                                        <AlertDialogContent>
-                                            <AlertDialogHeader>
-                                                <AlertDialogTitle>¿Eliminar esta partida en curso?</AlertDialogTitle>
-                                                <AlertDialogDescription>
-                                                    Esta acción es permanente y no se puede deshacer. Se borrará todo el progreso de esta partida.
-                                                </AlertDialogDescription>
-                                            </AlertDialogHeader>
-                                            <AlertDialogFooter>
-                                                <AlertDialogCancel>No, continuar</AlertDialogCancel>
-                                                <AlertDialogAction onClick={() => deleteGame(game.id)} className="bg-destructive hover:bg-destructive/90">
-                                                    Sí, eliminar partida
-                                                </AlertDialogAction>
-                                            </AlertDialogFooter>
-                                        </AlertDialogContent>
-                                    </AlertDialog>
                                </div>
                            </div>
                         </li>

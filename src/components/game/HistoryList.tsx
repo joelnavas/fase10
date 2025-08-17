@@ -59,27 +59,6 @@ export default function HistoryList() {
                             <Button asChild variant="secondary">
                                 <Link href={`/game/${game.id}`}>Ver Detalles</Link>
                             </Button>
-                            <AlertDialog>
-                                <AlertDialogTrigger asChild>
-                                    <Button variant="ghost" size="icon">
-                                        <Trash2 className="h-5 w-5 text-destructive" />
-                                    </Button>
-                                </AlertDialogTrigger>
-                                <AlertDialogContent>
-                                    <AlertDialogHeader>
-                                        <AlertDialogTitle>¿Eliminar este historial?</AlertDialogTitle>
-                                        <AlertDialogDescription>
-                                            Esta acción es permanente y no se puede deshacer. Se borrará todo el historial de esta partida.
-                                        </AlertDialogDescription>
-                                    </AlertDialogHeader>
-                                    <AlertDialogFooter>
-                                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                        <AlertDialogAction onClick={() => deleteGame(game.id)} className="bg-destructive hover:bg-destructive/90">
-                                            Eliminar
-                                        </AlertDialogAction>
-                                    </AlertDialogFooter>
-                                </AlertDialogContent>
-                            </AlertDialog>
                         </div>
                     </div>
                 </li>
