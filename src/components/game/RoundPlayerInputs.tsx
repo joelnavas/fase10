@@ -6,9 +6,9 @@ import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Label } from '@/components/ui/label';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Trophy, CheckCircle, XCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useState } from 'react';
 
 export default function RoundPlayerInputs() {
     const { toast } = useToast();
@@ -20,6 +20,9 @@ export default function RoundPlayerInputs() {
     const roundState = game?.roundState;
     const updateRoundPlayerData = useGameStore(state => state.updateRoundPlayerData);
     const endRound = useGameStore(state => state.endRound);
+
+    const [isAlertDialogOpen, setIsAlertDialogOpen] = useState(false);
+    const [closingPlayerId, setClosingPlayerId] = useState<string | null>(null);
 
     if (!game || !roundState) return <div>Cargando...</div>;
     
@@ -45,28 +48,43 @@ export default function RoundPlayerInputs() {
         }
     };
 
-    const handleEndRound = (closingPlayerId: string) => {
-        if(activeGameId) endRound(activeGameId, closingPlayerId);
+    const handleEndRound = () => {
+        if(activeGameId && closingPlayerId) {
+            endRound(activeGameId, closingPlayerId);
+            setIsAlertDialogOpen(false);
+            setClosingPlayerId(null);
+        }
     };
     
-    const canCloseRound = (closingPlayerId: string): { canClose: boolean; reason: string } => {
-        const closingPlayerData = playerData[closingPlayerId];
+    const handleAttemptClose = (playerId: string) => {
+        const closingPlayerData = playerData[playerId];
         if (!closingPlayerData.completed) {
-            return { canClose: false, reason: 'El jugador debe avanzar de fase para poder cerrar.' };
+            toast({
+                title: 'Acción no permitida',
+                description: 'El jugador debe avanzar de fase para poder cerrar.',
+                variant: 'destructive',
+            });
+            return;
         }
 
         if (game.gameMode === GameMode.WITH_POINTS) {
             for (const player of players) {
-                // The player trying to close is checked for `completed` above.
-                // Other players need their points entered if they haven't completed their phase.
-                if (player.id !== closingPlayerId && !playerData[player.id].completed) {
+                if (player.id !== playerId && !playerData[player.id].completed) {
                     if (playerData[player.id].points === null || playerData[player.id].points <= 0) {
-                         return { canClose: false, reason: `Ingresa un puntaje válido (> 0) para ${player.name}.` };
+                         toast({
+                            title: 'Puntaje Faltante',
+                            description: `Ingresa un puntaje válido (> 0) para ${player.name}.`,
+                            variant: 'destructive',
+                        });
+                        return;
                     }
                 }
             }
         }
-        return { canClose: true, reason: '' };
+        
+        // If all checks pass, open the dialog
+        setClosingPlayerId(playerId);
+        setIsAlertDialogOpen(true);
     };
     
     const sortedPlayers = [...players].sort((a, b) => {
@@ -77,14 +95,14 @@ export default function RoundPlayerInputs() {
         return shiftedA - shiftedB;
     });
     
+    const closingPlayer = players.find(p => p.id === closingPlayerId);
+
     return (
         <div className="space-y-4">
             {sortedPlayers.map(player => {
                 const data = playerData[player.id];
                 if (!data) return null;
 
-                const { canClose, reason } = canCloseRound(player.id);
-                const isClosingPlayerDisabled = !canClose;
                 const isPlayerTurn = player.id === activePlayerId;
 
                 return (
@@ -126,67 +144,54 @@ export default function RoundPlayerInputs() {
                                 </div>
                             )}
                             
-                            <AlertDialog>
-                                <TooltipProvider>
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <div tabIndex={isClosingPlayerDisabled ? 0 : -1}>
-                                                <AlertDialogTrigger asChild>
-                                                     <Button 
-                                                        size="sm" 
-                                                        variant={data.completed ? 'default' : 'secondary'}
-                                                        disabled={isClosingPlayerDisabled}
-                                                        className="w-full"
-                                                    >
-                                                        <Trophy className="mr-2 h-4 w-4"/>
-                                                        Cerró
-                                                    </Button>
-                                                </AlertDialogTrigger>
-                                            </div>
-                                        </TooltipTrigger>
-                                        {isClosingPlayerDisabled && (
-                                            <TooltipContent>
-                                                <p>{reason}</p>
-                                            </TooltipContent>
-                                        )}
-                                    </Tooltip>
-                                </TooltipProvider>
-
-                                <AlertDialogContent>
-                                    <AlertDialogHeader>
-                                        <AlertDialogTitle>¿Confirmar cierre de ronda?</AlertDialogTitle>
-                                        <AlertDialogDescription>
-                                            <span className="font-bold">{player.name}</span> cerrará la ronda {roundState.roundNumber}.
-                                            Se calcularán los puntajes y se avanzará a la siguiente ronda.
-                                            <ul className="mt-4 space-y-2 text-sm">
-                                                {players.map(p => {
-                                                    const pData = playerData[p.id];
-                                                    const finalPoints = p.id === player.id ? 0 : pData.points;
-                                                    return (
-                                                        <li key={p.id} className="flex items-center justify-between">
-                                                            <span className="flex items-center gap-2">
-                                                                {pData.completed ? <CheckCircle className="h-4 w-4 text-green-500" /> : <XCircle className="h-4 w-4 text-red-500" />}
-                                                                {p.name}
-                                                            </span>
-                                                            <span className="font-mono bg-muted px-2 py-0.5 rounded">
-                                                                {gameMode === 'WITH_POINTS' ? `${finalPoints ?? 0} pts` : (pData.completed ? '✔️' : '❌')}
-                                                            </span>
-                                                        </li>
-                                                    )
-                                                })}
-                                            </ul>
-                                        </AlertDialogDescription>
-                                    </AlertDialogHeader>
-                                    <AlertDialogFooter>
-                                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                        <AlertDialogAction onClick={() => handleEndRound(player.id)}>Confirmar</AlertDialogAction>
-                                    </AlertDialogFooter>
-                                </AlertDialogContent>
-                            </AlertDialog>
+                            <Button 
+                                size="sm" 
+                                variant={data.completed ? 'default' : 'secondary'}
+                                onClick={() => handleAttemptClose(player.id)}
+                                className="w-full"
+                            >
+                                <Trophy className="mr-2 h-4 w-4"/>
+                                Cerró
+                            </Button>
                         </div>
                     </div>
                 );
             })}
+            
+            <AlertDialog open={isAlertDialogOpen} onOpenChange={setIsAlertDialogOpen}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>¿Confirmar cierre de ronda?</AlertDialogTitle>
+                        {closingPlayer && (
+                            <AlertDialogDescription>
+                                <span className="font-bold">{closingPlayer.name}</span> cerrará la ronda {roundState.roundNumber}.
+                                Se calcularán los puntajes y se avanzará a la siguiente ronda.
+                                <ul className="mt-4 space-y-2 text-sm">
+                                    {players.map(p => {
+                                        const pData = playerData[p.id];
+                                        const finalPoints = p.id === closingPlayerId ? 0 : pData.points;
+                                        return (
+                                            <li key={p.id} className="flex items-center justify-between">
+                                                <span className="flex items-center gap-2">
+                                                    {pData.completed ? <CheckCircle className="h-4 w-4 text-green-500" /> : <XCircle className="h-4 w-4 text-red-500" />}
+                                                    {p.name}
+                                                </span>
+                                                <span className="font-mono bg-muted px-2 py-0.5 rounded">
+                                                    {gameMode === 'WITH_POINTS' ? `${finalPoints ?? 0} pts` : (pData.completed ? '✔️' : '❌')}
+                                                </span>
+                                            </li>
+                                        )
+                                    })}
+                                </ul>
+                            </AlertDialogDescription>
+                        )}
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel onClick={() => setClosingPlayerId(null)}>Cancelar</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleEndRound}>Confirmar</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     );
 }
