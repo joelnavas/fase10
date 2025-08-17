@@ -13,7 +13,6 @@ import { useGameStore } from '@/hooks/useGameStore';
 import type { Game, Player, PlayerState } from '@/lib/types';
 import { PlusCircle, Trash2, Play } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { useEffect } from 'react';
 
 const formSchema = z.object({
   gameMode: z.enum(['points', 'no_points'], {
@@ -44,13 +43,7 @@ export default function NewGameForm() {
     name: 'players',
   });
 
-  // This effect ensures localStorage is read on mount before form is interactive.
-  useEffect(() => {
-    // Intentionally empty. We just need a client-side hook to run.
-  }, []);
-
   const onSubmit = (data: FormValues) => {
-    // Generate IDs on the client-side *after* form submission
     const players: Player[] = data.players.map(p => ({ id: crypto.randomUUID(), name: p.name }));
     const playerStates: PlayerState[] = players.map(p => ({
         playerId: p.id,

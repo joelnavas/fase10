@@ -1,4 +1,17 @@
-import NewGameForm from "@/components/game/NewGameForm";
+'use client';
+
+import dynamic from 'next/dynamic'
+import { Skeleton } from '@/components/ui/skeleton'
+
+const NewGameForm = dynamic(() => import('@/components/game/NewGameForm'), {
+  ssr: false,
+  loading: () => (
+    <div className="space-y-4">
+      <Skeleton className="h-48 w-full" />
+      <Skeleton className="h-12 w-full" />
+    </div>
+  )
+})
 
 export default function NewGamePage() {
     return (
