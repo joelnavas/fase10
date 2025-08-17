@@ -15,7 +15,7 @@ export default function Home() {
           </div>
           <CardTitle className="text-4xl md:text-5xl font-bold font-headline">Phase Master</CardTitle>
           <CardDescription className="text-base md:text-lg pt-1 md:pt-2 px-4">
-            ¡El asistente definitivo para Phase 10! Olvídate del engorroso papel y lápiz. Phase Master simplifica tus partidas de forma fácil e intuitiva, manejando puntos, fases y desempates automáticamente. Ahorra tiempo, evita errores y analiza cada jugada con estadísticas claras. ¡Juega más, cuenta menos!
+            ¡El asistente definitivo para Phase 10! Olvídate del engorroso papel y lápiz. Phase Master simplifica tus partidas de forma fácil e intuitiva, manejando puntos, fases y desempates automáticamente. Ahorra tiempo, evita errores y analiza cada jugada con estadísticas claras. ¡Juega más, cuenta menos! Para empezar, te recomendamos leer las Indicaciones.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4 p-4 md:p-6">
