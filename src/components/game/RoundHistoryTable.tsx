@@ -73,31 +73,35 @@ export default function RoundHistoryTable({ game }: RoundHistoryTableProps) {
 
                                         if (isFinalRoundOfFinishedGame) {
                                             const isWinner = player.id === game.winner?.id;
-                                            const didFinish = playerAtEndState && playerAtEndState.currentPhase > 10;
+                                            const didFinishRace = playerAtEndState && playerAtEndState.currentPhase > 10;
                                             
-                                            return (
-                                                <TableCell key={player.id} className="text-center">
-                                                    <div className="flex flex-col items-center justify-center space-y-1">
-                                                        <span className="font-semibold">{scoreData?.points ?? '-'}</span>
-                                                        {isWinner ? (
+                                            if (isWinner) {
+                                                return (
+                                                    <TableCell key={player.id} className="text-center">
+                                                        <div className="flex flex-col items-center justify-center space-y-1">
+                                                            <span className="font-semibold">{scoreData?.points ?? '-'}</span>
                                                             <div className="flex items-center gap-1 text-lg font-bold text-yellow-600">
                                                                 <Trophy className="h-5 w-5"/>
                                                                 <span>Ganador</span>
                                                             </div>
-                                                        ) : didFinish ? (
+                                                        </div>
+                                                    </TableCell>
+                                                )
+                                            }
+                                            
+                                            if(didFinishRace) {
+                                                return (
+                                                     <TableCell key={player.id} className="text-center">
+                                                        <div className="flex flex-col items-center justify-center space-y-1">
+                                                            <span className="font-semibold">{scoreData?.points ?? '-'}</span>
                                                              <div className="flex items-center gap-1 font-semibold text-green-600">
                                                                 <CheckCircle className="h-4 w-4"/>
                                                                 <span>Finalizó</span>
                                                             </div>
-                                                        ) : (
-                                                            <div className="flex items-center gap-1 text-xs font-medium text-red-600">
-                                                                <XCircle className="h-3 w-3" />
-                                                                <span>Fase {phaseToShow > 10 ? 10 : phaseToShow}</span>
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                </TableCell>
-                                            )
+                                                        </div>
+                                                    </TableCell>
+                                                )
+                                            }
                                         }
 
                                         return (
