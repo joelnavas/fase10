@@ -33,7 +33,7 @@ const createNewRoundState = (roundNumber: number, players: Player[], startingPla
             acc[player.id] = {
                 phase: player.currentPhase,
                 completed: false,
-                points: null,
+                points: 0,
             };
             return acc;
         }, {} as RoundState['playerData'])
@@ -262,7 +262,7 @@ export const useGameStore = create<GameState>()(
                         updatedGame.roundState.playerData[newPlayer.id] = {
                             phase: 1,
                             completed: false,
-                            points: null,
+                            points: 0,
                         };
                     }
 
@@ -280,20 +280,10 @@ export const useGameStore = create<GameState>()(
                     const updatedPlayers = game.players.map(p => 
                         p.id === playerId ? { ...p, name: newName, score: newScore } : p
                     );
-
-                    // Also update player name in round history
-                    const updatedRoundHistory = game.roundHistory.map(round => ({
-                        ...round,
-                        scores: round.scores.map(score => ({
-                            ...score,
-                            // Note: we don't change the player ID, just how we might reference it if needed
-                        }))
-                    }));
             
                     const updatedGame = { 
                         ...game, 
                         players: updatedPlayers,
-                        roundHistory: updatedRoundHistory 
                     };
             
                     return {
@@ -372,3 +362,5 @@ export const useGameStore = create<GameState>()(
         }
     )
 );
+
+    
