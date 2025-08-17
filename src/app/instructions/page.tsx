@@ -4,10 +4,10 @@ import { ListChecks, Gamepad2, Trophy, BrainCircuit, History, BarChart } from "l
 
 export default function InstructionsPage() {
     return (
-        <div className="max-w-4xl mx-auto space-y-8">
-            <div className="text-center">
-                <h1 className="text-4xl font-bold text-center mb-2 font-headline">Indicaciones de Phase Master</h1>
-                <p className="text-lg text-muted-foreground">
+        <div className="max-w-4xl mx-auto space-y-6 md:space-y-8">
+            <div className="text-center px-2">
+                <h1 className="text-3xl md:text-4xl font-bold text-center mb-2 font-headline">Indicaciones de Phase Master</h1>
+                <p className="text-base md:text-lg text-muted-foreground">
                     Tu guía completa para usar la aplicación y dominar el juego.
                 </p>
             </div>
@@ -19,7 +19,7 @@ export default function InstructionsPage() {
                 <CardContent>
                     <Accordion type="single" collapsible className="w-full">
                         <AccordionItem value="item-1">
-                            <AccordionTrigger className="text-xl">1. Iniciar una Nueva Partida</AccordionTrigger>
+                            <AccordionTrigger className="text-lg md:text-xl">1. Iniciar una Nueva Partida</AccordionTrigger>
                             <AccordionContent className="text-base space-y-2 pl-6">
                                 <p>Desde la pantalla de inicio, haz clic en <strong>"Nueva Partida"</strong>.</p>
                                 <p>Ingresa los nombres de 2 a 6 jugadores. Puedes añadir o eliminar jugadores con los botones.</p>
@@ -32,7 +32,7 @@ export default function InstructionsPage() {
                             </AccordionContent>
                         </AccordionItem>
                         <AccordionItem value="item-2">
-                            <AccordionTrigger className="text-xl">2. Gestionar una Ronda</AccordionTrigger>
+                            <AccordionTrigger className="text-lg md:text-xl">2. Gestionar una Ronda</AccordionTrigger>
                             <AccordionContent className="text-base space-y-2 pl-6">
                                 <p>En cada ronda, la aplicación te mostrará la tarjeta <strong>"Ronda X"</strong>.</p>
                                 <p>Para cada jugador, indica si <strong>"Avanzó de Fase"</strong> marcando la casilla. Esto es crucial para el seguimiento del progreso.</p>
@@ -41,15 +41,15 @@ export default function InstructionsPage() {
                             </AccordionContent>
                         </AccordionItem>
                         <AccordionItem value="item-3">
-                            <AccordionTrigger className="text-xl">3. Cerrar la Ronda</AccordionTrigger>
+                            <AccordionTrigger className="text-lg md:text-xl">3. Cerrar la Ronda</AccordionTrigger>
                             <AccordionContent className="text-base space-y-2 pl-6">
-                                <p>Una vez que hayas ingresado todos los datos (fases avanzadas y puntos, si aplica), el botón <strong>"Finalizar Ronda"</strong> se activará.</p>
+                                <p>Una vez que hayas ingresado todos los datos (fases avanzadas y puntos, si aplica), el botón <strong>"Cerró Ronda"</strong> se activará para los jugadores que hayan avanzado. </p>
                                 <p>Al hacer clic, aparecerá un cuadro de confirmación. Revisa que todo esté correcto.</p>
                                 <p>Al confirmar, la aplicación calculará los puntajes, actualizará las fases de los jugadores y preparará automáticamente la siguiente ronda. No necesitas hacer nada más, la aplicación te guiará al siguiente turno.</p>
                             </AccordionContent>
                         </AccordionItem>
                         <AccordionItem value="item-4">
-                            <AccordionTrigger className="text-xl">4. Finalizar la Partida y Determinar al Ganador</AccordionTrigger>
+                            <AccordionTrigger className="text-lg md:text-xl">4. Finalizar la Partida y Determinar al Ganador</AccordionTrigger>
                             <AccordionContent className="text-base space-y-2 pl-6">
                                 <p>La partida termina automáticamente cuando uno o más jugadores completan la Fase 10.</p>
                                 <ul className="list-disc pl-6 space-y-1">

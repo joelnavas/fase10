@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 
 export default function HistoryPage() {
     return (
-        <div className="flex justify-center items-start py-8">
+        <div className="flex justify-center items-start py-4 md:py-8">
             <Card className="w-full max-w-4xl shadow-lg">
                 <CardHeader>
                     <CardTitle className="text-3xl font-bold font-headline text-center">Historial de Partidas</CardTitle>

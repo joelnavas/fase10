@@ -59,21 +59,21 @@ export default function RoundCard() {
 
     return (
         <Card className="shadow-lg">
-            <CardHeader>
-                <div className="flex justify-between items-center">
+            <CardHeader className="p-4 md:p-6">
+                <div className="flex justify-between items-start">
                     <div>
-                        <CardTitle className="text-3xl font-headline">Ronda {roundState.roundNumber}</CardTitle>
-                        <CardDescription>
-                            1. Marca quién avanzó. 2. Elige quién cerró la ronda para finalizar.
+                        <CardTitle className="text-2xl md:text-3xl font-headline">Ronda {roundState.roundNumber}</CardTitle>
+                        <CardDescription className="text-sm md:text-base">
+                            1. Marca quién avanzó. 2. Elige quién cerró.
                         </CardDescription>
                     </div>
-                    <div className="flex items-center gap-2 text-xl font-semibold font-headline bg-muted px-3 py-1 rounded-md">
-                        <Clock className="h-6 w-6" />
+                    <div className="flex items-center gap-2 text-lg md:text-xl font-semibold font-headline bg-muted px-2 py-1 rounded-md">
+                        <Clock className="h-5 w-5 md:h-6 md:w-6" />
                         <span>{formatTime(elapsedTime)}</span>
                     </div>
                 </div>
             </CardHeader>
-            <CardContent className="space-y-6">
+            <CardContent className="space-y-4 p-4 md:p-6 md:space-y-6">
                 <div className="space-y-4">
                     {players.map(player => {
                         const playerData = roundState.playerData[player.id];
@@ -81,11 +81,11 @@ export default function RoundCard() {
                         const otherPlayerPointsInvalid = gameMode === GameMode.WITH_POINTS && Object.values(roundState.playerData).some((p, i) => players[i].id !== player.id && p.points === null && !p.completed);
 
                         return (
-                            <div key={player.id} className={`p-4 rounded-lg transition-all bg-card border`}>
-                                <div className="flex flex-col md:flex-row md:items-center md:justify-between">
-                                    <div className="flex-1 mb-4 md:mb-0">
+                            <div key={player.id} className={`p-3 md:p-4 rounded-lg transition-all bg-card border`}>
+                                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
+                                    <div className="flex-1 mb-3 sm:mb-0">
                                         <div className="flex items-center gap-2 mb-1">
-                                            <h3 className="text-xl font-semibold">{player.name}</h3>
+                                            <h3 className="text-lg md:text-xl font-semibold">{player.name}</h3>
                                             {player.id === roundState.activePlayerId && (
                                                 <Badge>Turno</Badge>
                                             )}
@@ -94,17 +94,17 @@ export default function RoundCard() {
                                             <span className="font-bold text-red-600 dark:text-red-500">Fase {playerData.phase}</span>: <span className="font-semibold text-blue-600 dark:text-blue-400">{PHASES[playerData.phase - 1]}</span>
                                         </p>
                                     </div>
-                                    <div className="flex items-center gap-4">
+                                    <div className="flex flex-wrap items-center gap-2 md:gap-4">
                                         <div className="flex items-center space-x-2">
                                             <Checkbox
                                                 id={`phase-${player.id}`}
                                                 checked={playerData.completed}
                                                 onCheckedChange={(checked) => handlePhaseCompletedChange(player.id, !!checked)}
                                             />
-                                            <Label htmlFor={`phase-${player.id}`} className="text-base">Avanzó de Fase</Label>
+                                            <Label htmlFor={`phase-${player.id}`} className="text-sm md:text-base">Avanzó</Label>
                                         </div>
                                         {gameMode === GameMode.WITH_POINTS && (
-                                            <div className="w-28">
+                                            <div className="w-24">
                                             <Label htmlFor={`points-${player.id}`} className="sr-only">Puntos</Label>
                                                 <Input
                                                     id={`points-${player.id}`}
@@ -112,7 +112,7 @@ export default function RoundCard() {
                                                     placeholder="Puntos"
                                                     value={playerData.points ?? ''}
                                                     onChange={(e) => handlePointsChange(player.id, e.target.value)}
-                                                    className="text-center text-base"
+                                                    className="text-center text-sm md:text-base"
                                                     disabled={playerData.completed}
                                                 />
                                             </div>
@@ -126,7 +126,7 @@ export default function RoundCard() {
                                                     title={!canCloseRound ? "El jugador debe avanzar de fase para poder cerrar." : otherPlayerPointsInvalid ? "Debes ingresar los puntos de los otros jugadores." : "Finalizar la ronda"}
                                                 >
                                                     <Trophy className="mr-2 h-4 w-4" />
-                                                    Cerró Ronda
+                                                    Cerró
                                                 </Button>
                                             </AlertDialogTrigger>
                                             <AlertDialogContent>
