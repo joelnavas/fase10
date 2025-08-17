@@ -1,141 +1,166 @@
-
 'use client';
-import { Card, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { PHASES, GameMode } from '@/lib/types';
+import { useState, useEffect } from 'react';
 import { useGameStore } from '@/hooks/useGameStore';
-import { Trophy } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import { GameMode, PHASES } from '@/lib/types';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { Label } from '@/components/ui/label';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Trophy, CheckCircle, XCircle } from 'lucide-react';
+
 
 export default function RoundPlayerInputs() {
-    const gameId = useGameStore.getState().activeGameId!;
-    const game = useGameStore(state => state.games[gameId]);
-    const { players, gameMode, roundState } = game;
+    const activeGameId = useGameStore(state => state.activeGameId);
+    const game = useGameStore(state => activeGameId ? state.games[activeGameId] : null);
+    const roundState = game?.roundState;
+    const updateRoundPlayerData = useGameStore(state => state.updateRoundPlayerData);
+    const endRound = useGameStore(state => state.endRound);
+
+    if (!game || !roundState) return <div>Cargando...</div>;
     
-    const { updateRoundPlayerData, endRound } = useGameStore(state => ({
-      updateRoundPlayerData: state.updateRoundPlayerData,
-      endRound: state.endRound,
-    }));
-    
-    if (!roundState) {
-        return <div>Cargando ronda...</div>
-    }
-    
-    const handlePointsChange = (playerId: string, value: string) => {
-        const points = value === '' ? null : parseInt(value, 10);
-        updateRoundPlayerData(gameId, playerId, { points: isNaN(points!) ? null : points });
+    const { players, gameMode } = game;
+    const { playerData } = roundState;
+
+    const handlePlayerChange = (playerId: string, data: { completed?: boolean; points?: number | null }) => {
+        if(activeGameId) updateRoundPlayerData(activeGameId, playerId, data);
     };
 
-    const handlePhaseCompletedChange = (playerId: string, completed: boolean) => {
-        updateRoundPlayerData(gameId, playerId, { completed });
+    const handleEndRound = (closingPlayerId: string) => {
+        if(activeGameId) endRound(activeGameId, closingPlayerId);
     };
     
-    const handleConfirmEndRound = (closingPlayerId: string) => {
-        endRound(gameId, closingPlayerId);
-    };
+    const canCloseRound = (closingPlayerId: string) => {
+        if (!playerData[closingPlayerId].completed) return false;
 
+        if (game.gameMode === GameMode.WITH_POINTS) {
+            // All other players must have points assigned
+            for (const player of players) {
+                if (player.id !== closingPlayerId && playerData[player.id].points === null) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    };
+    
+    const sortedPlayers = [...players].sort((a, b) => {
+        const aIndex = (game.startingPlayerIndex + game.players.indexOf(a)) % game.players.length;
+        const bIndex = (game.startingPlayerIndex + game.players.indexOf(b)) % game.players.length;
+        return aIndex - bIndex;
+    });
+    
     return (
-        <Card>
-            <CardContent className="space-y-4 p-4 md:p-6 pt-6 md:pt-6 md:space-y-6">
-                 <TooltipProvider>
-                    <div className="space-y-4">
-                        {players.map(player => {
-                            const playerData = roundState.playerData[player.id];
-                            const canCloseRound = playerData.completed;
-                            const otherPlayerPointsInvalid = gameMode === GameMode.WITH_POINTS && Object.values(roundState.playerData).some((pData, i) => {
-                                const p = players.find(p => p.id === Object.keys(roundState.playerData)[i])!;
-                                // Check points for players who did NOT close the round
-                                return p.id !== player.id && !pData.completed && pData.points === null;
-                            });
+        <div className="space-y-4">
+            {sortedPlayers.map(player => {
+                const data = playerData[player.id];
+                if (!data) return null;
+                const isClosingPlayerDisabled = !canCloseRound(player.id);
 
-                            return (
-                                <div key={player.id} className={`p-3 md:p-4 rounded-lg transition-all bg-background border`}>
-                                    <div className="flex flex-col gap-3">
-                                        <div className="flex justify-between items-center w-full">
-                                            <div className="flex items-center gap-2">
-                                                <h3 className="text-lg md:text-xl font-semibold">{player.name}</h3>
-                                                {player.id === roundState.activePlayerId && (
-                                                    <Badge>Turno</Badge>
-                                                )}
-                                            </div>
-                                            <p className="text-sm text-muted-foreground text-right">
-                                                <span className="font-bold text-primary">{`Fase ${playerData.phase}`}</span>{`: `}
-                                                <span className="font-semibold text-foreground/80">{PHASES[playerData.phase - 1]}</span>
-                                            </p>
-                                        </div>
-                                        <div className="flex items-center justify-between gap-2 md:gap-4">
-                                            <div className="flex items-center space-x-2">
-                                                <Checkbox
-                                                    id={`phase-${player.id}`}
-                                                    checked={playerData.completed}
-                                                    onCheckedChange={(checked) => handlePhaseCompletedChange(player.id, !!checked)}
-                                                />
-                                                <Label htmlFor={`phase-${player.id}`} className="text-sm md:text-base">Avanzó</Label>
-                                            </div>
-                                            
-                                            <div className="flex items-center gap-2">
-                                                {gameMode === GameMode.WITH_POINTS && (
-                                                    <div className="w-24">
-                                                    <Label htmlFor={`points-${player.id}`} className="sr-only">Puntos</Label>
-                                                        <Input
-                                                            id={`points-${player.id}`}
-                                                            type="number"
-                                                            placeholder="Puntos"
-                                                            value={playerData.points ?? ''}
-                                                            onChange={(e) => handlePointsChange(player.id, e.target.value)}
-                                                            className="text-center text-sm md:text-base"
-                                                            disabled={playerData.completed}
-                                                        />
-                                                    </div>
-                                                )}
-                                                <AlertDialog>
-                                                    <Tooltip>
-                                                        <TooltipTrigger asChild>
-                                                            <AlertDialogTrigger asChild>
-                                                                <Button
-                                                                    variant={'outline'}
-                                                                    size="sm"
-                                                                    disabled={!canCloseRound || otherPlayerPointsInvalid}
-                                                                >
-                                                                    <Trophy className="mr-2 h-4 w-4" />
-                                                                    Cerró
-                                                                </Button>
-                                                            </AlertDialogTrigger>
-                                                        </TooltipTrigger>
-                                                        {(!canCloseRound || otherPlayerPointsInvalid) && (
-                                                            <TooltipContent>
-                                                                <p>{!canCloseRound ? "El jugador debe avanzar de fase para poder cerrar." : "Debes ingresar los puntos de los otros jugadores."}</p>
-                                                            </TooltipContent>
-                                                        )}
-                                                    </Tooltip>
+                return (
+                    <div key={player.id} className="p-4 rounded-lg bg-card shadow">
+                        <div className="flex justify-between items-center mb-4">
+                           <div className="flex items-center gap-2">
+                                <span className={`font-bold text-lg ${roundState.activePlayerId === player.id ? 'text-primary' : ''}`}>
+                                    {player.name}
+                                </span>
+                                {roundState.activePlayerId === player.id && <span className="text-xs font-semibold bg-primary text-primary-foreground px-2 py-0.5 rounded-full">Turno</span>}
+                           </div>
+                           <div className="text-right text-sm">
+                                <div className="font-semibold">Fase {data.phase > 10 ? 10 : data.phase}</div>
+                                <div className="text-muted-foreground text-xs">{PHASES[data.phase - 1]}</div>
+                           </div>
+                        </div>
 
-                                                    <AlertDialogContent>
-                                                        <AlertDialogHeader>
-                                                            <AlertDialogTitle>¿Finalizar la Ronda?</AlertDialogTitle>
-                                                            <AlertDialogDescription>
-                                                                {`Confirmas que ${player.name} cerró la ronda. Se calcularán las puntuaciones y se avanzará a la siguiente ronda. Esta acción no se puede deshacer.`}
-                                                            </AlertDialogDescription>
-                                                        </AlertDialogHeader>
-                                                        <AlertDialogFooter>
-                                                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                            <AlertDialogAction onClick={() => handleConfirmEndRound(player.id)}>Confirmar</AlertDialogAction>
-                                                        </AlertDialogFooter>
-                                                    </AlertDialogContent>
-                                                </AlertDialog>
-                                            </div>
-                                        </div>
-                                    </div>
+                         <div className="flex justify-between items-center gap-2">
+                            <div className="flex items-center space-x-2">
+                                <Checkbox
+                                    id={`completed-${player.id}`}
+                                    checked={data.completed}
+                                    onCheckedChange={(checked) => handlePlayerChange(player.id, { completed: !!checked })}
+                                />
+                                <Label htmlFor={`completed-${player.id}`} className="text-sm font-medium">Avanzó</Label>
+                            </div>
+                            
+                            {gameMode === GameMode.WITH_POINTS && (
+                                 <div className="flex-1 max-w-[120px]">
+                                    <Label htmlFor={`points-${player.id}`} className="sr-only">Puntos</Label>
+                                    <Input
+                                        id={`points-${player.id}`}
+                                        type="number"
+                                        placeholder="Puntos"
+                                        value={data.points === null ? '' : String(data.points)}
+                                        onChange={(e) => handlePlayerChange(player.id, { points: e.target.value === '' ? null : Number(e.target.value) })}
+                                        disabled={data.completed}
+                                        className="text-center"
+                                    />
                                 </div>
-                            )
-                        })}
+                            )}
+                            
+                            <AlertDialog>
+                                <TooltipProvider>
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <div tabIndex={isClosingPlayerDisabled ? 0 : -1}>
+                                                <AlertDialogTrigger asChild>
+                                                     <Button 
+                                                        size="sm" 
+                                                        variant={data.completed ? 'default' : 'secondary'}
+                                                        disabled={isClosingPlayerDisabled}
+                                                        className="w-full"
+                                                    >
+                                                        <Trophy className="mr-2 h-4 w-4"/>
+                                                        Cerró
+                                                    </Button>
+                                                </AlertDialogTrigger>
+                                            </div>
+                                        </TooltipTrigger>
+                                        {isClosingPlayerDisabled && (
+                                            <TooltipContent>
+                                                <p>
+                                                    {
+                                                      !data.completed
+                                                        ? 'El jugador debe avanzar de fase para poder cerrar.'
+                                                        : 'Ingresa los puntos de los otros jugadores.'
+                                                    }
+                                                </p>
+                                            </TooltipContent>
+                                        )}
+                                    </Tooltip>
+                                </TooltipProvider>
+
+                                <AlertDialogContent>
+                                    <AlertDialogHeader>
+                                        <AlertDialogTitle>¿Confirmar cierre de ronda?</AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                            <span className="font-bold">{player.name}</span> cerrará la ronda {roundState.roundNumber}.
+                                            Se calcularán los puntajes y se avanzará a la siguiente ronda.
+                                            <ul className="mt-4 space-y-2 text-sm">
+                                                {players.map(p => (
+                                                    <li key={p.id} className="flex items-center justify-between">
+                                                        <span className="flex items-center gap-2">
+                                                            {playerData[p.id].completed ? <CheckCircle className="h-4 w-4 text-green-500" /> : <XCircle className="h-4 w-4 text-red-500" />}
+                                                            {p.name}
+                                                        </span>
+                                                        <span className="font-mono bg-muted px-2 py-0.5 rounded">
+                                                            {gameMode === 'WITH_POINTS' ? `${playerData[p.id].points ?? 0} pts` : '✔️'}
+                                                        </span>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                        <AlertDialogAction onClick={() => handleEndRound(player.id)}>Confirmar</AlertDialogAction>
+                                    </AlertDialogFooter>
+                                </AlertDialogContent>
+                            </AlertDialog>
+                        </div>
                     </div>
-                </TooltipProvider>
-            </CardContent>
-        </Card>
+                );
+            })}
+        </div>
     );
 }
