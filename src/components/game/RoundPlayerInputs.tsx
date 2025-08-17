@@ -1,20 +1,18 @@
 
 'use client';
-import { useState, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Player, PHASES, GameMode } from '@/lib/types';
+import { PHASES, GameMode } from '@/lib/types';
 import { useGameStore } from '@/hooks/useGameStore';
-import { Trophy, Clock } from 'lucide-react';
+import { Trophy } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { cn } from '@/lib/utils';
 
-export default function RoundCard() {
+export default function RoundPlayerInputs() {
     const gameId = useGameStore.getState().activeGameId!;
     const game = useGameStore(state => state.games[gameId]);
     const { players, gameMode, roundState } = game;
@@ -24,37 +22,9 @@ export default function RoundCard() {
       endRound: state.endRound,
     }));
     
-    const [elapsedTime, setElapsedTime] = useState(0);
-
-    const roundColors = [
-        "bg-primary/5",
-        "bg-accent/10",
-        "bg-green-500/5",
-        "bg-blue-500/5",
-        "bg-purple-500/5",
-    ];
-
-    useEffect(() => {
-        if (!roundState) return;
-        const timer = setInterval(() => {
-            setElapsedTime(Math.floor((new Date().getTime() - new Date(roundState.startTime).getTime()) / 1000));
-        }, 1000);
-
-        return () => clearInterval(timer);
-    }, [roundState?.startTime]);
-
     if (!roundState) {
         return <div>Cargando ronda...</div>
     }
-    
-    const cardColorClass = roundColors[(roundState.roundNumber - 1) % roundColors.length];
-
-    const formatTime = (seconds: number) => {
-        const h = Math.floor(seconds / 3600).toString().padStart(2, '0');
-        const m = Math.floor((seconds % 3600) / 60).toString().padStart(2, '0');
-        const s = (seconds % 60).toString().padStart(2, '0');
-        return `${h}:${m}:${s}`;
-    };
     
     const handlePointsChange = (playerId: string, value: string) => {
         const points = value === '' ? null : parseInt(value, 10);
@@ -70,22 +40,8 @@ export default function RoundCard() {
     };
 
     return (
-        <Card className={cn("shadow-lg transition-colors duration-500", cardColorClass)}>
-            <CardHeader className="p-4 md:p-6">
-                <div className="flex justify-between items-start">
-                    <div>
-                        <CardTitle className="text-2xl md:text-3xl font-headline">Ronda {roundState.roundNumber}</CardTitle>
-                        <CardDescription className="text-sm md:text-base">
-                            Actualiza el progreso y los puntos de cada jugador.
-                        </CardDescription>
-                    </div>
-                    <div className="flex items-center gap-2 text-lg md:text-xl font-semibold font-headline bg-muted px-2 py-1 rounded-md">
-                        <Clock className="h-5 w-5 md:h-6 md:w-6" />
-                        <span>{formatTime(elapsedTime)}</span>
-                    </div>
-                </div>
-            </CardHeader>
-            <CardContent className="space-y-4 p-4 md:p-6 md:space-y-6">
+        <Card>
+            <CardContent className="space-y-4 p-4 md:p-6 pt-6 md:pt-6 md:space-y-6">
                  <TooltipProvider>
                     <div className="space-y-4">
                         {players.map(player => {
@@ -98,7 +54,7 @@ export default function RoundCard() {
                             });
 
                             return (
-                                <div key={player.id} className={`p-3 md:p-4 rounded-lg transition-all bg-card border`}>
+                                <div key={player.id} className={`p-3 md:p-4 rounded-lg transition-all bg-background border`}>
                                     <div className="flex flex-col gap-3">
                                         <div className="flex justify-between items-center w-full">
                                             <div className="flex items-center gap-2">
