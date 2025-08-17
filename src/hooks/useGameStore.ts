@@ -74,7 +74,7 @@ export const useGameStore = create<GameState>()(
                 
                 const roundScores = Object.entries(game.roundState.playerData).map(([playerId, data]) => ({
                     playerId: playerId,
-                    points: playerId === closingPlayerId ? 0 : (game.gameMode === GameMode.WITHOUT_POINTS && data.completed ? 0 : data.points),
+                    points: playerId === closingPlayerId ? 0 : data.points,
                     phaseAchieved: data.completed,
                     phase: data.phase,
                 }));
@@ -234,8 +234,7 @@ export const useGameStore = create<GameState>()(
                 set(state => {
                     const newGames = { ...state.games };
                     delete newGames[gameId];
-                    const newActiveGameId = state.activeGameId === gameId ? null : state.activeGameId;
-                    return { games: newGames, activeGameId: newActiveGameId };
+                    return { ...state, games: newGames };
                 });
             },
 

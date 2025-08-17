@@ -67,15 +67,15 @@ export default function OngoingGamesList() {
                                         </AlertDialogTrigger>
                                         <AlertDialogContent>
                                             <AlertDialogHeader>
-                                                <AlertDialogTitle>¿Eliminar esta partida?</AlertDialogTitle>
+                                                <AlertDialogTitle>¿Cancelar esta partida en curso?</AlertDialogTitle>
                                                 <AlertDialogDescription>
-                                                    Esta acción es permanente y no se puede deshacer. Se borrará el progreso de esta partida.
+                                                    Esta acción es permanente y no se puede deshacer. Se borrará todo el progreso de esta partida.
                                                 </AlertDialogDescription>
                                             </AlertDialogHeader>
                                             <AlertDialogFooter>
-                                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                                <AlertDialogCancel>No, continuar</AlertDialogCancel>
                                                 <AlertDialogAction onClick={() => deleteGame(game.id)} className="bg-destructive hover:bg-destructive/90">
-                                                    Eliminar
+                                                    Sí, cancelar partida
                                                 </AlertDialogAction>
                                             </AlertDialogFooter>
                                         </AlertDialogContent>
