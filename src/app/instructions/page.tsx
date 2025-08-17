@@ -14,7 +14,7 @@ export default function InstructionsPage() {
 
             <Card>
                 <CardHeader>
-                    <CardTitle className="flex items-center gap-2 text-2xl font-headline"><Gamepad2 /> Cómo Jugar</CardTitle>
+                    <CardTitle className="flex items-center gap-2 text-2xl font-headline"><Gamepad2 /> Cómo Funciona</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <Accordion type="single" collapsible className="w-full">
