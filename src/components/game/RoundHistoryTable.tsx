@@ -50,15 +50,17 @@ export default function RoundHistoryTable({ history, players }: RoundHistoryTabl
                                 {players.map(player => {
                                     const scoreData = round.scores.find(s => s.playerId === player.id);
                                     const isCloser = round.closingPlayerId === player.id;
-                                    const phaseNumber = scoreData?.phase ?? 0;
+                                    let phaseNumberToShow = scoreData?.phase ?? 0;
+                                    if(scoreData?.phaseAchieved) {
+                                        phaseNumberToShow += 1;
+                                    }
                                     
                                     return (
                                         <TableCell key={player.id} className="text-center">
                                             <div className="flex flex-col items-center justify-center">
                                                 <span className="font-semibold">{scoreData?.points ?? '-'}</span>
-                                                <span className="text-xs text-muted-foreground">Fase {phaseNumber}</span>
+                                                <span className={`text-xs ${scoreData?.phaseAchieved ? 'text-green-600' : 'text-muted-foreground'}`}>Fase {phaseNumberToShow > 10 ? 10 : phaseNumberToShow}</span>
                                                 {isCloser && <Trophy className="h-4 w-4 text-yellow-500 mt-1" title="Cerró la ronda" />}
-                                                {scoreData?.phaseAchieved && !isCloser && <span className="text-xs text-green-500">Avanzó</span>}
                                             </div>
                                         </TableCell>
                                     );
