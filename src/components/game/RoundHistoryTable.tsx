@@ -1,7 +1,7 @@
 'use client';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableCaption } from '@/components/ui/table';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Round, Player, PHASES } from '@/lib/types';
+import { Round, Player } from '@/lib/types';
 import { Trophy, Clock } from 'lucide-react';
 
 interface RoundHistoryTableProps {
@@ -14,10 +14,12 @@ export default function RoundHistoryTable({ history, players }: RoundHistoryTabl
         return null;
     }
 
+    // Helper function to get player's name
     const getPlayerName = (playerId: string) => {
         return players.find(p => p.id === playerId)?.name || 'N/A';
     };
-
+    
+    // Helper to format duration
     const formatDuration = (seconds: number) => {
         const h = Math.floor(seconds / 3600).toString().padStart(2, '0');
         const m = Math.floor((seconds % 3600) / 60).toString().padStart(2, '0');
@@ -26,6 +28,22 @@ export default function RoundHistoryTable({ history, players }: RoundHistoryTabl
         if (m !== '00') return `${m}m ${s}s`;
         return `${s}s`;
     };
+
+    // Reconstruct the phase for each player at each round to ensure consistency
+    const playerPhaseAtRound: { [roundNum: number]: { [playerId: string]: number } } = {};
+    players.forEach(player => {
+        let currentPhase = 1;
+        history.forEach(round => {
+            if (!playerPhaseAtRound[round.roundNumber]) {
+                playerPhaseAtRound[round.roundNumber] = {};
+            }
+            playerPhaseAtRound[round.roundNumber][player.id] = currentPhase;
+            const scoreData = round.scores.find(s => s.playerId === player.id);
+            if (scoreData?.phaseAchieved) {
+                currentPhase++;
+            }
+        });
+    });
 
     return (
         <Card>
@@ -49,12 +67,11 @@ export default function RoundHistoryTable({ history, players }: RoundHistoryTabl
                                 <TableCell className="font-medium text-center">{round.roundNumber}</TableCell>
                                 {players.map(player => {
                                     const scoreData = round.scores.find(s => s.playerId === player.id);
-                                    let phaseNumberToShow = scoreData?.phase ?? 1;
+                                    let phaseNumberAtRound = playerPhaseAtRound[round.roundNumber]?.[player.id] ?? 1;
+                                    let phaseNumberToShow = phaseNumberAtRound;
+
                                     if (scoreData?.phaseAchieved) {
                                         phaseNumberToShow += 1;
-                                    }
-                                    if (phaseNumberToShow === 0) {
-                                        phaseNumberToShow = 1;
                                     }
                                     
                                     return (
