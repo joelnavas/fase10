@@ -22,7 +22,7 @@ export default function InstructionsPage() {
                             <AccordionTrigger className="text-lg md:text-xl">1. Iniciar una Nueva Partida</AccordionTrigger>
                             <AccordionContent className="text-base space-y-2 pl-6">
                                 <p>Desde la pantalla de inicio, haz clic en <strong>"Nueva Partida"</strong>.</p>
-                                <p>Ingresa los nombres de 2 a 6 jugadores.</p>
+                                <p>Ingresa los nombres de al menos 2 jugadores.</p>
                                 <p>Selecciona la <strong>Modalidad de Juego</strong> (con o sin puntos).</p>
                                 <p>Haz clic en <strong>"Iniciar Partida"</strong> para comenzar.</p>
                             </AccordionContent>
