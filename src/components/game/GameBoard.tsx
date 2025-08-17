@@ -15,7 +15,6 @@ interface GameBoardProps {
 export default function GameBoard({ game: initialGame }: GameBoardProps) {
     const [game, setGame] = useState(initialGame);
     const finishGame = useGameStore(state => state.finishGame);
-    const endRound = useGameStore(state => state.endRound);
 
     // Subscribe to store changes
     useEffect(() => 
@@ -27,10 +26,6 @@ export default function GameBoard({ game: initialGame }: GameBoardProps) {
         ),
     [initialGame.id]);
     
-    const handleEndRound = () => {
-        endRound(game.id);
-    };
-
     const handleFinishGame = () => {
         finishGame(game.id);
     };
@@ -40,9 +35,7 @@ export default function GameBoard({ game: initialGame }: GameBoardProps) {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 <div className="lg:col-span-2 space-y-8">
                     {game.roundState && (
-                        <RoundCard 
-                            onEndRound={handleEndRound} 
-                        />
+                        <RoundCard />
                     )}
                     <GameStats game={game} />
                 </div>

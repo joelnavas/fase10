@@ -1,30 +1,25 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { Player, PHASES, GameMode, RoundState } from '@/lib/types';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { Player, PHASES, GameMode } from '@/lib/types';
 import { useGameStore } from '@/hooks/useGameStore';
 import { Trophy, Clock } from 'lucide-react';
 
-interface RoundCardProps {
-    onEndRound: () => void;
-}
-
-export default function RoundCard({ onEndRound }: RoundCardProps) {
+export default function RoundCard() {
     const gameId = useGameStore.getState().activeGameId!;
     const game = useGameStore(state => state.games[gameId]);
     const { players, gameMode, roundState } = game;
     
-    const { updateRoundPlayerData, setClosingPlayer } = useGameStore(state => ({
+    const { updateRoundPlayerData, endRound } = useGameStore(state => ({
       updateRoundPlayerData: state.updateRoundPlayerData,
-      setClosingPlayer: state.setClosingPlayer,
+      endRound: state.endRound,
     }));
     
-    const [showConfirmDialog, setShowConfirmDialog] = useState(false);
     const [elapsedTime, setElapsedTime] = useState(0);
 
     useEffect(() => {
@@ -56,17 +51,9 @@ export default function RoundCard({ onEndRound }: RoundCardProps) {
         updateRoundPlayerData(gameId, playerId, { completed });
     };
     
-    const handleConfirmEndRound = () => {
-        onEndRound();
-        setShowConfirmDialog(false);
+    const handleConfirmEndRound = (closingPlayerId: string) => {
+        endRound(gameId, closingPlayerId);
     };
-
-    const handleSetClosingPlayer = (playerId: string | null) => {
-        setClosingPlayer(gameId, playerId);
-    }
-    
-    const { closingPlayerId } = roundState;
-    const isConfirmButtonDisabled = !closingPlayerId || (gameMode === GameMode.WITH_POINTS && Object.entries(roundState.playerData).some(([id, p]) => id !== closingPlayerId && p.points === null));
 
     const getPlayerForId = (id: string) => players.find(p => p.id === id);
 
@@ -77,7 +64,7 @@ export default function RoundCard({ onEndRound }: RoundCardProps) {
                     <div>
                         <CardTitle className="text-3xl font-headline">Ronda {roundState.roundNumber}</CardTitle>
                         <CardDescription>
-                            Registra quién avanzó de fase y los puntos de cada jugador.
+                            1. Marca quién avanzó. 2. Elige quién cerró la ronda para finalizar.
                         </CardDescription>
                     </div>
                     <div className="flex items-center gap-2 text-xl font-semibold font-headline bg-muted px-3 py-1 rounded-md">
@@ -90,10 +77,11 @@ export default function RoundCard({ onEndRound }: RoundCardProps) {
                 <div className="space-y-4">
                     {players.map(player => {
                         const playerData = roundState.playerData[player.id];
-                        const isSelectedAsCloser = closingPlayerId === player.id;
-                        
+                        const canCloseRound = playerData.completed;
+                        const otherPlayerPointsInvalid = gameMode === GameMode.WITH_POINTS && Object.values(roundState.playerData).some((p, i) => players[i].id !== player.id && p.points === null);
+
                         return (
-                            <div key={player.id} className={`p-4 rounded-lg transition-all ${isSelectedAsCloser ? 'bg-primary/20 border-primary border-2' : 'bg-card border'}`}>
+                            <div key={player.id} className={`p-4 rounded-lg transition-all bg-card border`}>
                                 <div className="flex flex-col md:flex-row md:items-center md:justify-between">
                                     <div className="flex-1 mb-4 md:mb-0">
                                         <h3 className="text-xl font-semibold">{player.name}</h3>
@@ -107,7 +95,6 @@ export default function RoundCard({ onEndRound }: RoundCardProps) {
                                                 id={`phase-${player.id}`}
                                                 checked={playerData.completed}
                                                 onCheckedChange={(checked) => handlePhaseCompletedChange(player.id, !!checked)}
-                                                disabled={isSelectedAsCloser}
                                             />
                                             <Label htmlFor={`phase-${player.id}`} className="text-base">Avanzó de Fase</Label>
                                         </div>
@@ -118,21 +105,38 @@ export default function RoundCard({ onEndRound }: RoundCardProps) {
                                                     id={`points-${player.id}`}
                                                     type="number"
                                                     placeholder="Puntos"
-                                                    value={isSelectedAsCloser ? '0' : playerData.points ?? ''}
+                                                    value={playerData.points ?? ''}
                                                     onChange={(e) => handlePointsChange(player.id, e.target.value)}
                                                     className="text-center text-base"
-                                                    disabled={isSelectedAsCloser}
+                                                    disabled={playerData.completed}
                                                 />
                                             </div>
                                         )}
-                                        <Button
-                                            variant={isSelectedAsCloser ? 'default' : 'outline'}
-                                            onClick={() => handleSetClosingPlayer(isSelectedAsCloser ? null : player.id)}
-                                            size="sm"
-                                        >
-                                            <Trophy className="mr-2 h-4 w-4" />
-                                            Cerró Ronda
-                                        </Button>
+                                        <AlertDialog>
+                                            <AlertDialogTrigger asChild>
+                                                <Button
+                                                    variant={'outline'}
+                                                    size="sm"
+                                                    disabled={!canCloseRound || otherPlayerPointsInvalid}
+                                                    title={!canCloseRound ? "El jugador debe avanzar de fase para poder cerrar." : otherPlayerPointsInvalid ? "Debes ingresar los puntos de los otros jugadores." : "Finalizar la ronda"}
+                                                >
+                                                    <Trophy className="mr-2 h-4 w-4" />
+                                                    Cerró Ronda
+                                                </Button>
+                                            </AlertDialogTrigger>
+                                            <AlertDialogContent>
+                                                <AlertDialogHeader>
+                                                    <AlertDialogTitle>¿Finalizar la Ronda?</AlertDialogTitle>
+                                                    <AlertDialogDescription>
+                                                        {`Confirmas que ${player.name} cerró la ronda. Se calcularán las puntuaciones y se avanzará a la siguiente ronda. Esta acción no se puede deshacer.`}
+                                                    </AlertDialogDescription>
+                                                </AlertDialogHeader>
+                                                <AlertDialogFooter>
+                                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                                    <AlertDialogAction onClick={() => handleConfirmEndRound(player.id)}>Confirmar</AlertDialogAction>
+                                                </AlertDialogFooter>
+                                            </AlertDialogContent>
+                                        </AlertDialog>
                                     </div>
                                 </div>
                             </div>
@@ -140,27 +144,6 @@ export default function RoundCard({ onEndRound }: RoundCardProps) {
                     })}
                 </div>
             </CardContent>
-            <CardFooter>
-                <Button onClick={() => setShowConfirmDialog(true)} disabled={isConfirmButtonDisabled} className="w-full text-lg" size="lg">
-                    Finalizar Ronda
-                </Button>
-            </CardFooter>
-
-            <AlertDialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>¿Estás seguro de finalizar la ronda?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            {closingPlayerId && `El jugador ${getPlayerForId(closingPlayerId)?.name} cerró la ronda. `}
-                            Se calcularán las puntuaciones y se avanzará a la siguiente ronda. Esta acción no se puede deshacer.
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleConfirmEndRound}>Confirmar</AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
         </Card>
     );
 }
