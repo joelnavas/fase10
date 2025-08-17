@@ -9,25 +9,31 @@ import GameViewToggle from './GameViewToggle';
 import RoundHeader from './RoundHeader';
 import { useGameStore } from '@/hooks/useGameStore';
 import { Button } from '../ui/button';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Trophy } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 
-type GameView = 'round' | 'scores' | 'stats' | 'history';
+type GameView = 'scores' | 'stats' | 'history' | 'round';
 
-export default function GameBoard({ game: initialGame }: GameBoardProps) {
+export default function GameBoard({ game: initialGame, isReadOnly = false }: GameBoardProps) {
     const [game, setGame] = useState(initialGame);
-    const [view, setView] = useState<GameView>('round');
+    const [view, setView] = useState<GameView>(isReadOnly ? 'scores' : 'round');
 
     // Subscribe to store changes
-    useEffect(() => 
-        useGameStore.subscribe(
+    useEffect(() => {
+        const unsubscribe = useGameStore.subscribe(
             (state) => state.games[initialGame.id],
             (newGameState) => {
                 if (newGameState) setGame(newGameState);
             }
-        ),
-    [initialGame.id]);
+        );
+        return () => unsubscribe();
+    }, [initialGame.id]);
     
     const renderView = () => {
+        if (isReadOnly && view === 'round') {
+             return null; // Don't render round inputs in read-only
+        }
+
         switch (view) {
             case 'scores':
                 return <PlayerScores game={game} />;
@@ -43,29 +49,41 @@ export default function GameBoard({ game: initialGame }: GameBoardProps) {
     
     const getTitleForView = (currentView: GameView) => {
         switch(currentView) {
-            case 'scores': return 'Tabla de Posiciones';
+            case 'scores': return 'Tabla de Posiciones Final';
             case 'stats': return 'Rondas por Fase';
             case 'history': return 'Historial por Ronda';
             default: return '';
         }
     }
 
-
     return (
         <div className="space-y-4">
-            <div className="sticky top-[65px] z-10 bg-background/80 backdrop-blur-sm -mx-4 px-4 py-2 border-b">
-                {game.roundState && <RoundHeader />}
-            </div>
+            {!isReadOnly && (
+                <div className="sticky top-[65px] z-10 bg-background/80 backdrop-blur-sm -mx-4 px-4 py-2 border-b">
+                    {game.roundState && <RoundHeader />}
+                </div>
+            )}
+             {isReadOnly && (
+                <Alert className="border-primary/50 text-center">
+                     <Trophy className="h-5 w-5" />
+                    <AlertTitle className="font-headline text-2xl">Partida Finalizada</AlertTitle>
+                    <AlertDescription>
+                        Estás viendo el historial de la partida. El ganador fue <span className="font-bold">{game.winner?.name || 'N/A'}</span>.
+                    </AlertDescription>
+                </Alert>
+            )}
             
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
                 <div className="lg:col-span-2 space-y-4">
                    {view !== 'round' && (
                        <div className="flex justify-between items-center">
                            <h2 className="text-2xl font-bold font-headline">{getTitleForView(view)}</h2>
-                           <Button variant="outline" onClick={() => setView('round')}>
-                                <ArrowLeft className="mr-2 h-4 w-4" />
-                                Volver a la Ronda
-                            </Button>
+                           {!isReadOnly && (
+                               <Button variant="outline" onClick={() => setView('round')}>
+                                    <ArrowLeft className="mr-2 h-4 w-4" />
+                                    Volver a la Ronda
+                                </Button>
+                           )}
                        </div>
                    )}
                    <div className="min-h-[400px]">
@@ -73,8 +91,8 @@ export default function GameBoard({ game: initialGame }: GameBoardProps) {
                    </div>
                 </div>
 
-                <div className="space-y-4 lg:sticky top-[140px]">
-                    <GameViewToggle currentView={view} setView={setView} />
+                <div className="space-y-4 lg:sticky top-[80px]">
+                    <GameViewToggle currentView={view} setView={setView} isReadOnly={isReadOnly} />
                 </div>
             </div>
         </div>
@@ -83,4 +101,5 @@ export default function GameBoard({ game: initialGame }: GameBoardProps) {
 
 interface GameBoardProps {
     game: Game;
+    isReadOnly?: boolean;
 }
