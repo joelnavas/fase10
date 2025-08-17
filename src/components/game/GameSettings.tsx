@@ -1,13 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useGameStore } from '@/hooks/useGameStore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Settings, UserPlus, Edit, UserCheck } from 'lucide-react';
+import { Settings, UserPlus, Edit, UserCheck, Check } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Player } from '@/lib/types';
 
@@ -23,6 +23,13 @@ export default function GameSettings() {
     const [isAddPlayerOpen, setIsAddPlayerOpen] = useState(false);
     const [isEditPlayersOpen, setIsEditPlayersOpen] = useState(false);
     const [editablePlayers, setEditablePlayers] = useState<Player[]>([]);
+    const [nextActivePlayerId, setNextActivePlayerId] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (game?.roundState) {
+            setNextActivePlayerId(game.roundState.activePlayerId);
+        }
+    }, [isEditPlayersOpen, game?.roundState]);
 
     const handleAddPlayer = () => {
         if (!activeGameId || !newPlayerName.trim()) {
@@ -38,6 +45,7 @@ export default function GameSettings() {
     const openEditPlayersDialog = () => {
         if (game) {
             setEditablePlayers(JSON.parse(JSON.stringify(game.players))); // Deep copy
+            setNextActivePlayerId(game.roundState?.activePlayerId ?? null);
             setIsEditPlayersOpen(true);
         }
     };
@@ -56,22 +64,24 @@ export default function GameSettings() {
 
     const handleSaveChanges = () => {
         if (!activeGameId) return;
+
+        // Save names and scores
         editablePlayers.forEach(player => {
             const originalPlayer = game?.players.find(p => p.id === player.id);
             if (originalPlayer && (originalPlayer.name !== player.name || originalPlayer.score !== player.score)) {
                 updatePlayerDetails(activeGameId, player.id, player.name, player.score);
             }
         });
+        
+        // Save active turn
+        if (nextActivePlayerId && nextActivePlayerId !== game?.roundState?.activePlayerId) {
+             setActivePlayer(activeGameId, nextActivePlayerId);
+             toast({ title: "Turno Corregido", description: `Es el turno de ${game?.players.find(p => p.id === nextActivePlayerId)?.name}.`});
+        }
+
         toast({ title: "Éxito", description: "Cambios guardados." });
         setIsEditPlayersOpen(false);
     };
-
-    const handleSetTurn = (playerId: string) => {
-        if (!activeGameId) return;
-        setActivePlayer(activeGameId, playerId);
-        toast({ title: "Turno Corregido", description: `Es el turno de ${game?.players.find(p => p.id === playerId)?.name}.`});
-        setIsEditPlayersOpen(false);
-    }
 
     return (
         <Card>
@@ -141,8 +151,14 @@ export default function GameSettings() {
                                             {game?.currentRound === 1 && <p className="text-xs text-muted-foreground mt-1">Los puntos se pueden editar a partir de la ronda 2.</p>}
                                         </div>
                                      </div>
-                                     <Button size="sm" variant="outline" className="w-full" onClick={() => handleSetTurn(player.id)} disabled={game?.roundState?.activePlayerId === player.id}>
-                                         <UserCheck className="mr-2 h-4 w-4" /> Hacer Turno Activo
+                                     <Button 
+                                        size="sm" 
+                                        variant={nextActivePlayerId === player.id ? "secondary" : "outline"} 
+                                        className="w-full" 
+                                        onClick={() => setNextActivePlayerId(player.id)}
+                                     >
+                                         {nextActivePlayerId === player.id ? <Check className="mr-2 h-4 w-4" /> : <UserCheck className="mr-2 h-4 w-4" />}
+                                         {nextActivePlayerId === player.id ? 'Turno Activo Seleccionado' : 'Hacer Turno Activo'}
                                      </Button>
                                 </div>
                             ))}
