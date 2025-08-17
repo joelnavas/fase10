@@ -27,8 +27,8 @@ export default function GameBoard({ game: initialGame }: GameBoardProps) {
         ),
     [initialGame.id]);
     
-    const handleEndRound = (closingPlayerId: string, scores: { playerId: string, points: number | null, phaseAchieved: boolean }[]) => {
-        endRound(game.id, closingPlayerId, scores);
+    const handleEndRound = () => {
+        endRound(game.id);
     };
 
     const handleFinishGame = () => {
@@ -41,10 +41,7 @@ export default function GameBoard({ game: initialGame }: GameBoardProps) {
                 <div className="lg:col-span-2 space-y-8">
                     {game.roundState && (
                         <RoundCard 
-                            roundState={game.roundState}
-                            players={game.players} 
                             onEndRound={handleEndRound} 
-                            gameMode={game.gameMode}
                         />
                     )}
                     <GameStats game={game} />

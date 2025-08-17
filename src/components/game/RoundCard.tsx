@@ -9,30 +9,37 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Player, PHASES, GameMode, RoundState } from '@/lib/types';
 import { useGameStore } from '@/hooks/useGameStore';
 import { Trophy, Clock } from 'lucide-react';
-import ClientOnlyDate from '../shared/ClientOnlyDate';
 
 interface RoundCardProps {
-    roundState: RoundState;
-    players: Player[];
-    onEndRound: (closingPlayerId: string, scores: { playerId: string, points: number | null, phaseAchieved: boolean }[]) => void;
-    gameMode: GameMode;
+    onEndRound: () => void;
 }
 
-export default function RoundCard({ roundState, players, onEndRound, gameMode }: RoundCardProps) {
-    const [closingPlayerId, setClosingPlayerId] = useState<string | null>(null);
-    const [showConfirmDialog, setShowConfirmDialog] = useState(false);
-    const updateRoundPlayerData = useGameStore(state => state.updateRoundPlayerData);
+export default function RoundCard({ onEndRound }: RoundCardProps) {
     const gameId = useGameStore.getState().activeGameId!;
-
+    const game = useGameStore(state => state.games[gameId]);
+    const roundState = game?.roundState;
+    const { players, gameMode } = game;
+    
+    const { updateRoundPlayerData, setClosingPlayer } = useGameStore(state => ({
+      updateRoundPlayerData: state.updateRoundPlayerData,
+      setClosingPlayer: state.setClosingPlayer,
+    }));
+    
+    const [showConfirmDialog, setShowConfirmDialog] = useState(false);
     const [elapsedTime, setElapsedTime] = useState(0);
 
     useEffect(() => {
+        if (!roundState) return;
         const timer = setInterval(() => {
             setElapsedTime(Math.floor((new Date().getTime() - new Date(roundState.startTime).getTime()) / 1000));
         }, 1000);
 
         return () => clearInterval(timer);
-    }, [roundState.startTime]);
+    }, [roundState?.startTime]);
+
+    if (!roundState) {
+        return <div>Cargando ronda...</div>
+    }
 
     const formatTime = (seconds: number) => {
         const h = Math.floor(seconds / 3600).toString().padStart(2, '0');
@@ -51,24 +58,16 @@ export default function RoundCard({ roundState, players, onEndRound, gameMode }:
     };
     
     const handleConfirmEndRound = () => {
-        if (!closingPlayerId) return;
-
-        const roundScores = players.map(player => {
-            const playerData = roundState.playerData[player.id];
-            const isCloser = player.id === closingPlayerId;
-            return {
-                playerId: player.id,
-                points: isCloser ? 0 : (playerData.points ?? 0),
-                phaseAchieved: isCloser ? true : (playerData.completed ?? false),
-            };
-        });
-
-        onEndRound(closingPlayerId, roundScores);
-        setClosingPlayerId(null);
+        onEndRound();
         setShowConfirmDialog(false);
     };
 
-    const isConfirmButtonDisabled = !closingPlayerId || (gameMode === GameMode.WITH_POINTS && Object.values(roundState.playerData).some(p => p.points === null));
+    const handleSetClosingPlayer = (playerId: string | null) => {
+        setClosingPlayer(gameId, playerId);
+    }
+    
+    const { closingPlayerId } = roundState;
+    const isConfirmButtonDisabled = !closingPlayerId || (gameMode === GameMode.WITH_POINTS && Object.entries(roundState.playerData).some(([id, p]) => id !== closingPlayerId && p.points === null));
 
     const getPlayerForId = (id: string) => players.find(p => p.id === id);
 
@@ -129,7 +128,7 @@ export default function RoundCard({ roundState, players, onEndRound, gameMode }:
                                         )}
                                         <Button
                                             variant={isSelectedAsCloser ? 'default' : 'outline'}
-                                            onClick={() => setClosingPlayerId(isSelectedAsCloser ? null : player.id)}
+                                            onClick={() => handleSetClosingPlayer(isSelectedAsCloser ? null : player.id)}
                                             size="sm"
                                         >
                                             <Trophy className="mr-2 h-4 w-4" />

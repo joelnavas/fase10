@@ -11,9 +11,10 @@ type GameState = {
     setActiveGameId: (id: string | null) => void;
     getActiveGame: () => Game | undefined;
     updatePlayerScore: (gameId: string, playerId: string, points: number) => void;
-    endRound: (gameId: string, closingPlayerId: string, roundScores: { playerId: string; points: number | null; phaseAchieved: boolean }[]) => void;
+    endRound: (gameId: string) => void;
     initializeRoundState: (gameId: string, roundNumber: number) => void;
     updateRoundPlayerData: (gameId: string, playerId: string, data: { completed?: boolean; points?: number | null }) => void;
+    setClosingPlayer: (gameId: string, playerId: string | null) => void;
     finishGame: (gameId: string) => void;
     deleteGame: (gameId: string) => void;
     getOngoingGames: () => Game[];
@@ -61,16 +62,25 @@ export const useGameStore = create<GameState>()(
                 });
             },
 
-             endRound: (gameId, closingPlayerId, roundScores) => {
+            endRound: (gameId) => {
                 set(state => {
                     const game = state.games[gameId];
-                    if (!game || !game.roundState) return state;
+                    if (!game || !game.roundState || !game.roundState.closingPlayerId) return state;
 
                     const roundDuration = (new Date().getTime() - new Date(game.roundState.startTime).getTime()) / 1000;
 
+                    const roundScores = Object.entries(game.roundState.playerData).map(([playerId, data]) => {
+                         const isCloser = playerId === game.roundState.closingPlayerId;
+                         return {
+                            playerId: playerId,
+                            points: isCloser ? 0 : data.points ?? 0,
+                            phaseAchieved: isCloser ? true : data.completed,
+                        };
+                    });
+
                     const newRound: Round = {
                         roundNumber: game.currentRound,
-                        closingPlayerId,
+                        closingPlayerId: game.roundState.closingPlayerId,
                         scores: roundScores,
                         duration: roundDuration,
                     };
@@ -103,7 +113,7 @@ export const useGameStore = create<GameState>()(
                         currentRound: isFinished ? game.currentRound : nextRoundNumber,
                         updatedAt: new Date().toISOString(),
                         status: isFinished ? 'finished' : 'ongoing',
-                        roundState: null, // Set to null initially
+                        roundState: null, // Reset round state
                     };
 
                     if (isFinished) {
@@ -122,6 +132,7 @@ export const useGameStore = create<GameState>()(
                             roundNumber: nextRoundNumber,
                             startTime: new Date().toISOString(),
                             activePlayerId: updatedPlayers[0].id,
+                            closingPlayerId: null,
                             playerData: updatedPlayers.reduce((acc, player) => {
                                 acc[player.id] = {
                                     phase: player.currentPhase,
@@ -146,6 +157,7 @@ export const useGameStore = create<GameState>()(
                         roundNumber,
                         startTime: new Date().toISOString(),
                         activePlayerId: game.players[0].id,
+                        closingPlayerId: null,
                         playerData: game.players.reduce((acc, player) => {
                             acc[player.id] = {
                                 phase: player.currentPhase,
@@ -169,12 +181,6 @@ export const useGameStore = create<GameState>()(
 
                     const currentPlayerData = game.roundState.playerData[playerId];
                     const updatedPlayerData = { ...currentPlayerData, ...data };
-
-                    if (data.completed === true) {
-                        updatedPlayerData.points = 0;
-                    } else if (data.completed === false) {
-                        updatedPlayerData.points = null;
-                    }
             
                     const newRoundState: RoundState = {
                         ...game.roundState,
@@ -187,6 +193,32 @@ export const useGameStore = create<GameState>()(
                     return {
                         games: { ...state.games, [gameId]: { ...game, roundState: newRoundState, updatedAt: new Date().toISOString() } },
                     };
+                });
+            },
+
+            setClosingPlayer: (gameId, playerId) => {
+                set(state => {
+                    const game = state.games[gameId];
+                    if (!game || !game.roundState) return state;
+
+                    const newRoundState: RoundState = { ...game.roundState, closingPlayerId: playerId };
+
+                    // Reset all other players' phase completed status if a closer is set
+                     if (playerId) {
+                        Object.keys(newRoundState.playerData).forEach(pId => {
+                           if(pId !== playerId) {
+                                newRoundState.playerData[pId].completed = false;
+                                newRoundState.playerData[pId].points = null;
+                           } else {
+                                newRoundState.playerData[pId].completed = true;
+                                newRoundState.playerData[pId].points = 0;
+                           }
+                        });
+                    }
+
+                    return {
+                        games: { ...state.games, [gameId]: { ...game, roundState: newRoundState, updatedAt: new Date().toISOString() } }
+                    }
                 });
             },
 
@@ -288,3 +320,4 @@ export const useGameStore = create<GameState>()(
         }
     )
 );
+

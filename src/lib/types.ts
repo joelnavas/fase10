@@ -22,6 +22,7 @@ export type RoundState = {
     roundNumber: number;
     startTime: string; // ISO string
     activePlayerId: string;
+    closingPlayerId: string | null;
     playerData: {
         [playerId: string]: {
             phase: number;
