@@ -111,7 +111,6 @@ export default function RoundPlayerInputs() {
                                         placeholder="Puntos"
                                         value={data.points === null ? '' : String(data.points)}
                                         onChange={(e) => handlePlayerChange(player.id, { points: e.target.value === '' ? null : Number(e.target.value) })}
-                                        disabled={data.completed}
                                         className="text-center"
                                     />
                                 </div>
