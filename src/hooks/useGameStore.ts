@@ -11,7 +11,7 @@ type GameState = {
     setActiveGameId: (id: string | null) => void;
     getActiveGame: () => Game | undefined;
     endRound: (gameId: string, closingPlayerId: string) => void;
-    initializeRoundState: (gameId: string) => void;
+    initializeRoundState: (gameId: string, nextStartingPlayerIndex: number) => void;
     updateRoundPlayerData: (gameId: string, playerId: string, data: { completed?: boolean; points?: number | null }) => void;
     finishGame: (gameId: string) => void;
     deleteGame: (gameId: string) => void;
@@ -36,7 +36,7 @@ export const useGameStore = create<GameState>()(
                     activeGameId: game.id,
                 }));
                  if (game.status === 'ongoing') {
-                    get().initializeRoundState(game.id);
+                    get().initializeRoundState(game.id, 0);
                 }
             },
 
@@ -159,11 +159,11 @@ export const useGameStore = create<GameState>()(
                 set({ games: { ...state.games, [gameId]: updatedGame } });
 
                 if (!isFinished) {
-                    get().initializeRoundState(gameId);
+                    get().initializeRoundState(gameId, nextStartingPlayerIndex);
                 }
             },
 
-            initializeRoundState: (gameId) => {
+            initializeRoundState: (gameId, nextStartingPlayerIndex) => {
                 set(state => {
                     const game = state.games[gameId];
                     if (!game || game.status !== 'ongoing') return state;
@@ -171,7 +171,7 @@ export const useGameStore = create<GameState>()(
                     const roundState: RoundState = {
                         roundNumber: game.currentRound,
                         startTime: new Date().toISOString(),
-                        activePlayerId: game.players[game.startingPlayerIndex].id,
+                        activePlayerId: game.players[nextStartingPlayerIndex].id,
                         closingPlayerId: null,
                         finalistsAdvancementOrder: [],
                         playerData: game.players.reduce((acc, player) => {
