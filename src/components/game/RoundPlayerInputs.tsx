@@ -44,6 +44,8 @@ export default function RoundPlayerInputs() {
     
     const handleAttemptClose = (playerId: string) => {
         const closingPlayerData = playerData[playerId];
+
+        // This validation is redundant due to the disabled state, but kept for safety.
         if (!closingPlayerData.completed) {
             toast({
                 title: 'Acción no permitida',
@@ -55,12 +57,12 @@ export default function RoundPlayerInputs() {
 
         if (game.gameMode === GameMode.WITH_POINTS) {
             for (const player of players) {
-                 const pData = playerData[player.id];
-                if (player.id !== playerId && !pData.completed) {
-                    if (pData.points === null || pData.points < 0) {
+                if (player.id !== playerId) {
+                    const pData = playerData[player.id];
+                     if (pData.points === null || pData.points <= 0) {
                          toast({
-                            title: 'Puntaje Faltante',
-                            description: `Ingresa un puntaje válido (>= 0) para ${player.name}.`,
+                            title: 'Puntaje Inválido',
+                            description: `El puntaje de ${player.name} debe ser mayor que cero.`,
                             variant: 'destructive',
                         });
                         return;
