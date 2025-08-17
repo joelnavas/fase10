@@ -60,6 +60,7 @@ export const useGameStore = create<GameState>()(
                     playerId: playerId,
                     points: data.points ?? 0,
                     phaseAchieved: data.completed,
+                    phase: data.phase,
                 }));
 
                 const newRound: Round = {

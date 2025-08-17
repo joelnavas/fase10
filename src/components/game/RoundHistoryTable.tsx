@@ -1,7 +1,7 @@
 'use client';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableCaption } from '@/components/ui/table';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Round, Player } from '@/lib/types';
+import { Round, Player, PHASES } from '@/lib/types';
 import { Trophy, Clock } from 'lucide-react';
 
 interface RoundHistoryTableProps {
@@ -50,11 +50,14 @@ export default function RoundHistoryTable({ history, players }: RoundHistoryTabl
                                 {players.map(player => {
                                     const scoreData = round.scores.find(s => s.playerId === player.id);
                                     const isCloser = round.closingPlayerId === player.id;
+                                    const phaseNumber = scoreData?.phase ?? 0;
+                                    
                                     return (
                                         <TableCell key={player.id} className="text-center">
                                             <div className="flex flex-col items-center justify-center">
-                                                <span>{scoreData?.points ?? '-'}</span>
-                                                {isCloser && <Trophy className="h-4 w-4 text-yellow-500 mt-1" />}
+                                                <span className="font-semibold">{scoreData?.points ?? '-'}</span>
+                                                <span className="text-xs text-muted-foreground">Fase {phaseNumber}</span>
+                                                {isCloser && <Trophy className="h-4 w-4 text-yellow-500 mt-1" title="Cerró la ronda" />}
                                                 {scoreData?.phaseAchieved && !isCloser && <span className="text-xs text-green-500">Avanzó</span>}
                                             </div>
                                         </TableCell>

@@ -11,10 +11,17 @@ export type Player = {
     completedPhases: number[];
 };
 
+export type RoundScore = {
+    playerId: string;
+    points: number | null;
+    phaseAchieved: boolean;
+    phase: number;
+};
+
 export type Round = {
     roundNumber: number;
     closingPlayerId: string | null;
-    scores: { playerId: string; points: number | null; phaseAchieved: boolean }[];
+    scores: RoundScore[];
     duration: number; // in seconds
 };
 
