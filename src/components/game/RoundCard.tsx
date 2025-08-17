@@ -86,7 +86,7 @@ export default function RoundCard() {
                                     <div className="flex-1 mb-4 md:mb-0">
                                         <h3 className="text-xl font-semibold">{player.name}</h3>
                                         <p className="text-sm text-muted-foreground">
-                                            Fase Actual: {playerData.phase} - {PHASES[playerData.phase - 1]}
+                                            Fase Actual: {playerData.phase} - <span className="font-semibold text-blue-600 dark:text-blue-400">{PHASES[playerData.phase - 1]}</span>
                                         </p>
                                     </div>
                                     <div className="flex items-center gap-4">
