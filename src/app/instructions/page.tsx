@@ -6,7 +6,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { CheckCircle2, Gamepad2, Play, Trophy, History, BarChart, ExternalLink } from "lucide-react"
+import { CheckCircle2, Gamepad2, Play, Trophy, History, BarChart, ExternalLink, Zap } from "lucide-react"
 
 const InstructionStep = ({ title, children }: { title: string, children: React.ReactNode }) => (
   <li className="flex items-start gap-4">
@@ -67,7 +67,7 @@ export default function InstructionsPage() {
                         <AccordionItem value="item-1">
                             <AccordionTrigger>Modalidad: Con Puntos</AccordionTrigger>
                             <AccordionContent>
-                                <p>Antes de cerrar la ronda, debes registrar los puntos de las cartas que cada jugador (excepto el que cierra) tiene en su mano. Todos los jugadores, hayan avanzado de fase o no, suman puntos a su total. El único jugador que no suma puntos es quien cierra la ronda, ya que se queda sin cartas.</p>
+                                <p>Antes de cerrar la ronda, debes registrar los puntos de las cartas que cada jugador tiene en su mano. Todos los jugadores, hayan avanzado de fase o no, suman puntos a su total. El único jugador que no suma puntos es quien cierra la ronda, ya que se queda sin cartas.</p>
                             </AccordionContent>
                         </AccordionItem>
                         <AccordionItem value="item-2">
@@ -124,6 +124,25 @@ export default function InstructionsPage() {
       </Card>
 
       <div className="my-8" />
+      
+      <Card>
+        <CardHeader>
+            <CardTitle className="flex items-center gap-2 font-headline"><Zap /> Estadísticas en Partida</CardTitle>
+            <CardDescription>Entiende las métricas que ves mientras juegas.</CardDescription>
+        </CardHeader>
+        <CardContent>
+             <ul className="space-y-6">
+                <InstructionStep title="Rondas por Fase">
+                    <p>En el tablero de juego, verás una tabla llamada &quot;Rondas por Fase&quot;. Esta tabla te muestra cuántas rondas le ha tomado a cada jugador superar una fase específica. Por ejemplo, si un jugador tiene un &quot;2&quot; en la columna de la Fase 5, significa que necesitó dos rondas para completarla. Es una herramienta útil para analizar en qué fases se atascan más los jugadores.</p>
+                </InstructionStep>
+                <InstructionStep title="Historial por Ronda">
+                     <p>La tabla &quot;Historial por Ronda&quot; desglosa qué ocurrió en cada ronda: quién avanzó, qué fase estaban jugando, los puntos obtenidos (si aplica), quién cerró la ronda y cuánto tiempo duró. Permite revisar el progreso de la partida en detalle.</p>
+                </InstructionStep>
+            </ul>
+        </CardContent>
+      </Card>
+
+      <div className="my-8" />
 
        <Card>
         <CardHeader>
@@ -144,13 +163,6 @@ export default function InstructionsPage() {
                     <div>
                         <h4 className="font-semibold text-lg">Estadísticas de Jugadores</h4>
                         <p className="text-muted-foreground">Esta sección muestra un ranking de todos los jugadores basado en su número de victorias. Es una forma rápida de ver quién es el campeón reinante de Phase 10 entre tu grupo de amigos.</p>
-                    </div>
-                </li>
-                <li className="flex items-start gap-4">
-                    <ExternalLink className="h-6 w-6 text-primary flex-shrink-0 mt-1" />
-                    <div>
-                        <h4 className="font-semibold text-lg">Métricas y Costos</h4>
-                        <p className="text-muted-foreground">Esta página proporciona un enlace directo a la Consola de Firebase. Desde allí, puedes monitorear el uso de la aplicación, ver analíticas de cómo interactúan los usuarios y gestionar los costos asociados a los servicios de IA de Genkit si decides usarlos.</p>
                     </div>
                 </li>
             </ul>
