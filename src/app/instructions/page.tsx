@@ -1,6 +1,6 @@
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { ListChecks, Gamepad2, Trophy, Eye, History, BarChart, ArrowLeft, Home, Users } from "lucide-react";
+import { ListChecks, Gamepad2, Trophy, Eye, History, BarChart, ArrowLeft, Home, Users, Flag, Trash2, CheckCircle, XCircle } from "lucide-react";
 
 export default function InstructionsPage() {
     return (
@@ -35,7 +35,7 @@ export default function InstructionsPage() {
                                 <ul className="list-disc pl-6 space-y-2">
                                     <li><strong className="flex items-center gap-1"><span className="font-mono bg-muted px-2 py-0.5 rounded">Avanzó</span></strong>: Marca esta casilla si el jugador completó su fase. Esto es crucial para el seguimiento.</li>
                                     <li><strong className="flex items-center gap-1"><span className="font-mono bg-muted px-2 py-0.5 rounded">Puntos</span></strong>: Si juegas "Con Puntos", ingresa aquí el puntaje de las cartas que le quedaron en la mano a cada jugador. El jugador que avanza y cierra la ronda automáticamente recibe 0 puntos.</li>
-                                    <li><strong className="flex items-center gap-1"><span className="font-mono bg-muted px-2 py-0.5 rounded">Cerró</span></strong>: Cuando un jugador se queda sin cartas, él "cierra". Pulsa este botón para ese jugador. El botón solo se activará si el jugador avanzó de fase y, en modo con puntos, si ya has ingresado los puntos de todos los demás.</li>
+                                    <li><strong className="flex items-center gap-1"><Flag className="h-4 w-4 text-blue-600" /> <span className="font-mono bg-muted px-2 py-0.5 rounded">Cerró</span></strong>: Cuando un jugador se queda sin cartas, él "cierra". Pulsa este botón para ese jugador. El botón solo se activará si el jugador avanzó de fase y, en modo con puntos, si ya has ingresado los puntos de todos los demás.</li>
                                 </ul>
                             </AccordionContent>
                         </AccordionItem>
@@ -46,9 +46,9 @@ export default function InstructionsPage() {
                                 <ul className="list-disc pl-6 space-y-2">
                                     <li><strong className="flex items-center gap-1"><Users className="h-4 w-4" /> Ver Tabla de Posiciones</strong>: Muestra la clasificación actual, con las fases y los puntos acumulados de cada jugador.</li>
                                     <li><strong className="flex items-center gap-1"><BarChart className="h-4 w-4" /> Ver Rondas por Fase</strong>: Analiza cuántas rondas le ha costado a cada jugador superar cada fase. La primera columna está fija para facilitar la lectura.</li>
-                                    <li><strong className="flex items-center gap-1"><History className="h-4 w-4" /> Ver Historial de Rondas</strong>: Revisa el detalle de cada ronda pasada, incluyendo puntos y quién cerró. La primera columna también está fija.</li>
+                                    <li><strong className="flex items-center gap-1"><History className="h-4 w-4" /> Ver Historial de Rondas</strong>: Revisa el detalle de cada ronda pasada, incluyendo puntos y quién cerró. La tabla muestra claramente si un jugador avanzó (<CheckCircle className="inline h-4 w-4 text-green-600" />) o se quedó (<XCircle className="inline h-4 w-4 text-red-600" />) y quién cerró la ronda (<Flag className="inline h-4 w-4 text-blue-600" />).</li>
                                 </ul>
-                                <p>Cuando estés en una de estas vistas, aparecerá un botón <strong className="flex items-center gap-1"><ArrowLeft className="h-4 w-4" /> Volver a la Ronda</strong> para que regreses fácilmente a la acción.</p>
+                                <p className="mt-2">Cuando estés en una de estas vistas, aparecerá un botón <strong className="flex items-center gap-1"><ArrowLeft className="h-4 w-4" /> Volver a la Ronda</strong> para que regreses fácilmente a la acción.</p>
                                 <p>También encontrarás un botón <strong className="flex items-center gap-1"><Home className="h-4 w-4" /> Volver al Inicio</strong> para navegar al menú principal.</p>
                             </AccordionContent>
                         </AccordionItem>
@@ -75,11 +75,11 @@ export default function InstructionsPage() {
                                     <ul className="list-decimal pl-5 space-y-1">
                                         <li>Si solo un finalista completa la Fase 10, ese jugador gana.</li>
                                         <li>Si varios finalistas completan la Fase 10 y <strong>uno de ellos cierra la ronda</strong>, ese finalista que cerró es el ganador.</li>
-                                        <li>Si varios finalistas completan la Fase 10 pero <strong>cierra un jugador que no era finalista</strong>, el ganador es el finalista que haya <strong>completado su fase primero</strong> en esa ronda. La aplicación registra el orden en que se marcan las casillas "Avanzó".</li>
+                                        <li>Si varios finalistas completan la Fase 10 pero <strong>cierra un jugador que no era finalista</strong>, el ganador es el finalista que haya <strong>completado su fase primero</strong> en esa ronda. La aplicación registra el orden en que se marcan las casillas "Avanzó", y el historial lo mostrará (ej. `Finalizó (1º)`).</li>
                                     </ul>
                                 </div>
                                 
-                                <p>Si necesitas abandonar una partida, puedes eliminarla desde la lista de "Partidas en Curso" en la pantalla principal.</p>
+                                <p>Si necesitas abandonar una partida, puedes eliminarla desde la lista de "Partidas en Curso" en la pantalla principal usando el ícono <Trash2 className="inline h-4 w-4 text-destructive" />.</p>
                             </AccordionContent>
                         </AccordionItem>
                     </Accordion>
@@ -93,11 +93,11 @@ export default function InstructionsPage() {
                 <CardContent className="space-y-4">
                      <div className="space-y-1">
                         <h3 className="font-semibold text-lg flex items-center gap-2"><History /> Historial de Partidas</h3>
-                        <p className="text-muted-foreground pl-6">En la pantalla de inicio, accede al historial para ver todas tus partidas finalizadas. Ideal para recordar viejas glorias.</p>
+                        <p className="text-muted-foreground pl-6">En la pantalla de inicio, accede al historial para ver todas tus partidas finalizadas. Ideal para recordar viejas glorias. Cada partida muestra al ganador, la duración y si se jugó con o sin puntos.</p>
                     </div>
                      <div className="space-y-1">
-                        <h3 className="font-semibold text-lg flex items-center gap-2"><Trophy /> Estadísticas Globales</h3>
-                        <p className="text-muted-foreground pl-6">Compara el rendimiento de todos los jugadores a lo largo del tiempo. Revisa victorias, porcentajes, puntajes promedio y más.</p>
+                        <h3 className="font-semibold text-lg flex items-center gap-2"><Trophy /> Estadísticas de Jugadores</h3>
+                        <p className="text-muted-foreground pl-6">La sección de estadísticas ha sido rediseñada. Ahora verás una lista de todos los jugadores. Puedes hacer clic en cada uno para desplegar un resumen de todas sus partidas, viendo contra quién jugó, el resultado (y quién ganó si fue una derrota), y su puntaje.</p>
                     </div>
                 </CardContent>
             </Card>
