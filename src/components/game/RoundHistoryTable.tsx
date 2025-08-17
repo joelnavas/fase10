@@ -1,7 +1,7 @@
 'use client';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableCaption } from '@/components/ui/table';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Round, Game } from '@/lib/types';
+import { Round, Game, GameMode } from '@/lib/types';
 import { Trophy, Clock, CheckCircle, XCircle } from 'lucide-react';
 
 interface RoundHistoryTableProps {
@@ -71,6 +71,7 @@ export default function RoundHistoryTable({ game }: RoundHistoryTableProps) {
                                         const didAdvance = scoreData?.phaseAchieved;
                                         const phaseToShow = didAdvance ? phaseNumberAtRound + 1 : phaseNumberAtRound;
 
+                                        // Special rendering for the final round of a finished game
                                         if (isFinalRoundOfFinishedGame) {
                                             const isWinner = player.id === game.winner?.id;
                                             const didFinishRace = playerAtEndState && playerAtEndState.currentPhase > 10;
@@ -79,7 +80,7 @@ export default function RoundHistoryTable({ game }: RoundHistoryTableProps) {
                                                 return (
                                                     <TableCell key={player.id} className="text-center">
                                                         <div className="flex flex-col items-center justify-center space-y-1">
-                                                            <span className="font-semibold">{scoreData?.points ?? '-'}</span>
+                                                            {game.gameMode === GameMode.WITH_POINTS && <span className="font-semibold">{scoreData?.points ?? '-'}</span>}
                                                             <div className="flex items-center gap-1 text-lg font-bold text-yellow-600">
                                                                 <Trophy className="h-5 w-5"/>
                                                                 <span>Ganador</span>
@@ -93,7 +94,7 @@ export default function RoundHistoryTable({ game }: RoundHistoryTableProps) {
                                                 return (
                                                      <TableCell key={player.id} className="text-center">
                                                         <div className="flex flex-col items-center justify-center space-y-1">
-                                                            <span className="font-semibold">{scoreData?.points ?? '-'}</span>
+                                                            {game.gameMode === GameMode.WITH_POINTS && <span className="font-semibold">{scoreData?.points ?? '-'}</span>}
                                                              <div className="flex items-center gap-1 font-semibold text-green-600">
                                                                 <CheckCircle className="h-4 w-4"/>
                                                                 <span>Finalizó</span>
@@ -104,10 +105,11 @@ export default function RoundHistoryTable({ game }: RoundHistoryTableProps) {
                                             }
                                         }
 
+                                        // Default rendering for all other rounds
                                         return (
                                             <TableCell key={player.id} className="text-center">
                                                 <div className="flex flex-col items-center justify-center space-y-1">
-                                                    <span className="font-semibold">{scoreData?.points ?? '-'}</span>
+                                                    {game.gameMode === GameMode.WITH_POINTS && <span className="font-semibold">{scoreData?.points ?? '-'}</span>}
                                                     <div className={`flex items-center gap-1 text-xs font-medium ${didAdvance ? 'text-green-600' : 'text-red-600'}`}>
                                                         {didAdvance ? <CheckCircle className="h-3 w-3"/> : <XCircle className="h-3 w-3" />}
                                                         <span>Fase {phaseToShow > 10 ? 10 : phaseToShow}</span>
