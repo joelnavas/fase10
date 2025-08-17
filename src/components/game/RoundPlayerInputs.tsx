@@ -15,6 +15,8 @@ export default function RoundPlayerInputs() {
     const activeGameId = useGameStore(state => state.activeGameId);
     const game = useGameStore(state => activeGameId ? state.games[activeGameId] : null);
     const roundState = game?.roundState;
+    // Get activePlayerId directly from the store to ensure it's always up-to-date
+    const activePlayerId = useGameStore(state => activeGameId ? state.games[activeGameId]?.roundState?.activePlayerId : null);
     const updateRoundPlayerData = useGameStore(state => state.updateRoundPlayerData);
     const endRound = useGameStore(state => state.endRound);
 
@@ -29,15 +31,14 @@ export default function RoundPlayerInputs() {
             const isFinalist = player?.currentPhase === PHASES.length;
             const wasCompleted = roundState.playerData[playerId].completed;
 
-            // Notify user if changing advancement order of a finalist
             if (isFinalist && data.completed === true && roundState.finalistsAdvancementOrder.includes(playerId)) {
                  toast({
                     title: "Orden de Avance Actualizado",
                     description: `Has vuelto a marcar a ${player.name}. Revisa el orden de avance de los finalistas, ya que podría afectar al ganador.`,
                     variant: 'default',
                  });
-            } else if(isFinalist && data.completed === true && !wasCompleted) {
-                // Do not toast on first check, only on re-check.
+            } else if (isFinalist && data.completed === false && wasCompleted) {
+                 // Logic for un-checking
             }
 
             updateRoundPlayerData(activeGameId, playerId, data);
@@ -52,7 +53,6 @@ export default function RoundPlayerInputs() {
         if (!playerData[closingPlayerId].completed) return false;
 
         if (game.gameMode === GameMode.WITH_POINTS) {
-            // All other players must have points assigned
             for (const player of players) {
                 if (player.id !== closingPlayerId && playerData[player.id].points === null) {
                     return false;
@@ -81,10 +81,10 @@ export default function RoundPlayerInputs() {
                     <div key={player.id} className="p-4 rounded-lg bg-card shadow">
                         <div className="flex justify-between items-center mb-4">
                            <div className="flex items-center gap-2">
-                                <span className={`font-bold text-lg ${roundState.activePlayerId === player.id ? 'text-primary' : ''}`}>
+                                <span className={`font-bold text-lg ${activePlayerId === player.id ? 'text-primary' : ''}`}>
                                     {player.name}
                                 </span>
-                                {roundState.activePlayerId === player.id && <span className="text-xs font-semibold bg-primary text-primary-foreground px-2 py-0.5 rounded-full">Turno</span>}
+                                {activePlayerId === player.id && <span className="text-xs font-semibold bg-primary text-primary-foreground px-2 py-0.5 rounded-full">Turno</span>}
                            </div>
                            <div className="text-right text-sm">
                                 <div className="font-semibold">Fase {data.phase > 10 ? 10 : data.phase}</div>
