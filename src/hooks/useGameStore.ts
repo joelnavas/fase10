@@ -16,11 +16,11 @@ type GameState = {
     deleteGame: (gameId: string) => void;
     getOngoingGames: () => Game[];
     getFinishedGames: () => Game[];
-    getPlayerStats: (playerId: string) => any;
+    getPlayerStatsByName: (playerName: string) => any;
     addPlayerToGame: (gameId: string, playerName: string) => void;
     updatePlayerDetails: (gameId: string, playerId: string, newName: string, newScore: number) => void;
     setActivePlayer: (gameId: string, playerId: string) => void;
-    getGamesByPlayerId: (playerId: string) => Game[];
+    getGamesByPlayerName: (playerName: string) => Game[];
 };
 
 const createNewRoundState = (roundNumber: number, players: Player[], startingPlayerIndex: number): RoundState => {
@@ -317,41 +317,41 @@ export const useGameStore = create<GameState>()(
                 return Object.values(games).filter(g => g.status === 'finished').sort((a, b) => new Date(b.finishedAt || 0).getTime() - new Date(a.finishedAt || 0).getTime());
             },
 
-            getGamesByPlayerId: (playerId: string) => {
+            getGamesByPlayerName: (playerName: string) => {
                 const { games } = get();
                 return Object.values(games)
-                    .filter(game => game.players.some(p => p.id === playerId))
+                    .filter(game => game.players.some(p => p.name === playerName))
                     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
             },
 
-            getPlayerStats: (playerId: string) => {
+            getPlayerStatsByName: (playerName: string) => {
                 const { games } = get();
                 let gamesPlayed = 0;
                 let wins = 0;
                 let totalScore = 0;
                 let phasesCompleted = 0;
                 let roundsAsCloser = 0;
+                let finishedGamesCount = 0;
 
                 Object.values(games).forEach(game => {
-                    const playerInGame = game.players.find(p => p.id === playerId);
+                    const playerInGame = game.players.find(p => p.name === playerName);
                     if (playerInGame) {
                         if (game.status === 'finished') {
-                            gamesPlayed++;
+                            finishedGamesCount++;
                             totalScore += playerInGame.score;
-                             if (game.winner?.id === playerId) {
+                             if (game.winner?.name === playerName) {
                                 wins++;
                             }
                         }
                         phasesCompleted += playerInGame.completedPhases.length;
                         
                         game.roundHistory.forEach(round => {
-                            if (round.closingPlayerId === playerId) {
+                            if (game.players.find(p => p.id === round.closingPlayerId)?.name === playerName) {
                                 roundsAsCloser++;
                             }
                         });
                     }
                 });
-                 const finishedGamesCount = Object.values(games).filter(g => g.status === 'finished' && g.players.some(p => p.id === playerId)).length;
 
                 return {
                     gamesPlayed: finishedGamesCount,

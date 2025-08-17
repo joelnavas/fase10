@@ -12,37 +12,36 @@ import { Badge } from '../ui/badge';
 
 
 interface PlayerWithStats {
-    id: string;
     name: string;
-    stats: ReturnType<useGameStore['getState']['getPlayerStats']>;
+    stats: ReturnType<useGameStore['getState']['getPlayerStatsByName']>;
     games: Game[];
 }
 
 export default function PlayerStats() {
     const games = useGameStore(state => state.games);
-    const getPlayerStats = useGameStore(state => state.getPlayerStats);
-    const getGamesByPlayerId = useGameStore(state => state.getGamesByPlayerId);
+    const getPlayerStatsByName = useGameStore(state => state.getPlayerStatsByName);
+    const getGamesByPlayerName = useGameStore(state => state.getGamesByPlayerName);
 
     const [playerStatsData, setPlayerStatsData] = useState<PlayerWithStats[]>([]);
 
     useEffect(() => {
-        const allPlayers = Object.values(games)
-            .flatMap(game => game.players)
-            .reduce((acc, player) => {
-                if (!acc.some(p => p.id === player.id)) {
-                    acc.push({id: player.id, name: player.name});
+        const allUniquePlayerNames = Object.values(games)
+            .flatMap(game => game.players.map(p => p.name))
+            .reduce((acc, name) => {
+                if (!acc.includes(name)) {
+                    acc.push(name);
                 }
                 return acc;
-            }, [] as { id: string; name: string }[]);
+            }, [] as string[]);
 
-        const statsData = allPlayers.map(player => ({
-            ...player,
-            stats: getPlayerStats(player.id),
-            games: getGamesByPlayerId(player.id)
+        const statsData = allUniquePlayerNames.map(playerName => ({
+            name: playerName,
+            stats: getPlayerStatsByName(playerName),
+            games: getGamesByPlayerName(playerName)
         })).sort((a,b) => b.stats.wins - a.stats.wins || a.stats.avgScore - b.stats.avgScore);
         
         setPlayerStatsData(statsData);
-    }, [games, getPlayerStats, getGamesByPlayerId]);
+    }, [games, getPlayerStatsByName, getGamesByPlayerName]);
 
 
     if (playerStatsData.length === 0) {
@@ -57,8 +56,8 @@ export default function PlayerStats() {
 
     return (
         <Accordion type="single" collapsible className="w-full">
-            {playerStatsData.map(({ id, name, stats }, index) => (
-                <AccordionItem value={`player-${id}`} key={id}>
+            {playerStatsData.map(({ name, stats }, index) => (
+                <AccordionItem value={`player-${name}`} key={name}>
                     <AccordionTrigger className="hover:bg-muted/50 px-4 rounded-lg">
                         <div className="flex items-center justify-between w-full">
                             <div className="flex items-center gap-4">
@@ -75,7 +74,7 @@ export default function PlayerStats() {
                     <AccordionContent>
                         <div className="p-4 border-t">
                             <h4 className="font-semibold text-lg mb-2">Resumen de Partidas</h4>
-                            <GameHistoryForPlayer playerId={id} />
+                            <GameHistoryForPlayer playerName={name} />
                         </div>
                     </AccordionContent>
                 </AccordionItem>
@@ -84,8 +83,8 @@ export default function PlayerStats() {
     );
 }
 
-function GameHistoryForPlayer({ playerId }: { playerId: string }) {
-    const games = useGameStore(state => state.getGamesByPlayerId(playerId));
+function GameHistoryForPlayer({ playerName }: { playerName: string }) {
+    const games = useGameStore(state => state.getGamesByPlayerName(playerName));
 
     return (
         <Table>
@@ -101,9 +100,9 @@ function GameHistoryForPlayer({ playerId }: { playerId: string }) {
             </TableHeader>
             <TableBody>
                 {games.map(game => {
-                    const playerInGame = game.players.find(p => p.id === playerId);
-                    const isWinner = game.winner?.id === playerId;
-                    const opponents = game.players.filter(p => p.id !== playerId).map(p => p.name).join(', ');
+                    const playerInGame = game.players.find(p => p.name === playerName);
+                    const isWinner = game.winner?.name === playerName;
+                    const opponents = game.players.filter(p => p.name !== playerName).map(p => p.name).join(', ');
 
                     return (
                         <TableRow key={game.id}>
