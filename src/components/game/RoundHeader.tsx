@@ -4,8 +4,6 @@ import { CardDescription, CardTitle } from '@/components/ui/card';
 import { Timer } from 'lucide-react';
 import ClientOnlyDate from '../shared/ClientOnlyDate';
 import { GameMode } from '@/lib/types';
-import { Badge } from '../ui/badge';
-
 
 export default function RoundHeader() {
     const activeGameId = useGameStore(state => state.activeGameId);
@@ -21,7 +19,7 @@ export default function RoundHeader() {
         <div className={`flex items-center justify-between`}>
             <div>
                  <CardTitle className="font-headline text-3xl">Ronda {roundNumber}</CardTitle>
-                 <div className="text-sm font-medium">{gameModeText}</div>
+                 <div className="text-sm font-medium text-muted-foreground">{gameModeText}</div>
             </div>
             <CardDescription className="flex items-center gap-1.5"><Timer className="h-4 w-4" /> <ClientOnlyDate dateString={startTime} format="time" /></CardDescription>
         </div>
