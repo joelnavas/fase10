@@ -98,61 +98,47 @@ export const useGameStore = create<GameState>()(
                         if (!completedPhases.includes(player.currentPhase)) {
                             completedPhases.push(player.currentPhase);
                         }
+                        // The phase is only incremented if they haven't reached the max phase
                         if (player.currentPhase < PHASES.length) {
                              newPhase += 1;
+                        } else if (player.currentPhase === PHASES.length) {
+                             // This signals they are a potential winner
+                             newPhase = PHASES.length + 1;
                         }
                     }
                      return { ...player, score: newScore, currentPhase: newPhase, completedPhases };
                 });
 
                 // --- 3. Check for Game Finish and Determine Winner ---
-                const potentialFinalists = game.players.filter(p => p.currentPhase === PHASES.length);
-                const didAfinalistComplete = roundScores.some(s => s.phase === PHASES.length && s.phaseAchieved);
-                let isFinished = didAfinalistComplete || updatedPlayers.some(p => p.currentPhase > PHASES.length);
-
+                const potentialWinners = updatedPlayers.filter(p => p.currentPhase > PHASES.length);
+                let isFinished = potentialWinners.length > 0;
                 let winner: Player | null = null;
-
+                
                 if (isFinished) {
-                    const advancingFinalistsData = roundScores.filter(s => s.phase === PHASES.length && s.phaseAchieved);
-                    const advancingFinalistIds = advancingFinalistsData.map(f => f.playerId);
-                    const updatedAdvancingFinalists = updatedPlayers.filter(p => advancingFinalistIds.includes(p.id));
-
-                    // Rule 1: Single player in F10 advances
-                    if (potentialFinalists.length === 1 && advancingFinalistIds.includes(potentialFinalists[0].id)) {
-                        winner = updatedPlayers.find(p => p.id === potentialFinalists[0].id) || null;
-                    }
-                    // Rule 2: Multiple finalists in F10
-                    else if (potentialFinalists.length > 1) {
-                         // 2.a: Only one of the finalists advances
-                        if (advancingFinalistIds.length === 1) {
-                           winner = updatedPlayers.find(p => p.id === advancingFinalistIds[0]) || null;
-                        } 
-                        // 2.b: More than one finalist advances
-                        else if (advancingFinalistIds.length > 1) {
-                            if (game.gameMode === GameMode.WITH_POINTS) {
-                                // Gana el finalista con menos puntos.
-                                winner = updatedAdvancingFinalists.sort((a, b) => a.score - b.score)[0];
-                            } else { // SIN_PUNTOS
-                                const closerIsAdvancingFinalist = advancingFinalistIds.includes(closingPlayerId);
-                                if (closerIsAdvancingFinalist) {
-                                    // Gana el finalista que cerró.
-                                    winner = updatedPlayers.find(p => p.id === closingPlayerId) || null;
-                                } else {
-                                    // Gana el finalista que avanzó primero.
-                                    const firstAdvancerId = game.roundState.finalistsAdvancementOrder[0];
-                                    winner = updatedPlayers.find(p => p.id === firstAdvancerId) || null;
-                                }
+                    // Scenario 1: Only one player finished phase 10 in this round. They are the winner.
+                    if (potentialWinners.length === 1) {
+                        winner = potentialWinners[0];
+                    } 
+                    // Scenario 2: Multiple players finished phase 10 in this round. Tie-breaker logic needed.
+                    else { 
+                        if (game.gameMode === GameMode.WITH_POINTS) {
+                            // Winner is the one with the lowest score among those who finished.
+                            winner = potentialWinners.sort((a, b) => a.score - b.score)[0];
+                        } else { // GameMode.WITHOUT_POINTS
+                            const closerIsPotentialWinner = potentialWinners.some(p => p.id === closingPlayerId);
+                            // If the player who closed the round is one of the winners, they win.
+                            if (closerIsPotentialWinner) {
+                                winner = updatedPlayers.find(p => p.id === closingPlayerId) || null;
+                            } else {
+                                // If the closer is not a winner, the winner is the first one who marked "Avanzó" among finalists.
+                                const firstAdvancerId = game.roundState.finalistsAdvancementOrder[0];
+                                winner = updatedPlayers.find(p => p.id === firstAdvancerId) || null;
                             }
                         }
                     }
-
-                    // Fallback if no specific rule applied but game is finished
+                     // Fallback in case tie-breaker fails, though it shouldn't happen with the logic above.
                     if (!winner) {
-                         const sortedPlayers = updatedPlayers.sort((a, b) => {
-                            if (a.currentPhase !== b.currentPhase) return b.currentPhase - a.currentPhase;
-                            return a.score - b.score;
-                        });
-                        winner = sortedPlayers[0];
+                        winner = potentialWinners.sort((a, b) => a.score - b.score)[0];
                     }
                 }
                 
@@ -196,7 +182,9 @@ export const useGameStore = create<GameState>()(
                     newRoundState.playerData[playerId] = updatedPlayerData;
             
                     // Handle finalist advancement order for "Sin Puntos" tiebreaker
-                    const isFinalist = currentPlayerData.phase === PHASES.length;
+                    const player = game.players.find(p => p.id === playerId);
+                    const isFinalist = player?.currentPhase === PHASES.length;
+
                     if (isFinalist) {
                         let newAdvancementOrder = [...newRoundState.finalistsAdvancementOrder];
                         const indexInOrder = newAdvancementOrder.indexOf(playerId);
@@ -313,3 +301,5 @@ export const useGameStore = create<GameState>()(
         }
     )
 );
+
+    
