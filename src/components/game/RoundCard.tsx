@@ -17,8 +17,7 @@ interface RoundCardProps {
 export default function RoundCard({ onEndRound }: RoundCardProps) {
     const gameId = useGameStore.getState().activeGameId!;
     const game = useGameStore(state => state.games[gameId]);
-    const roundState = game?.roundState;
-    const { players, gameMode } = game;
+    const { players, gameMode, roundState } = game;
     
     const { updateRoundPlayerData, setClosingPlayer } = useGameStore(state => ({
       updateRoundPlayerData: state.updateRoundPlayerData,
@@ -106,7 +105,7 @@ export default function RoundCard({ onEndRound }: RoundCardProps) {
                                         <div className="flex items-center space-x-2">
                                             <Checkbox
                                                 id={`phase-${player.id}`}
-                                                checked={isSelectedAsCloser || playerData.completed}
+                                                checked={playerData.completed}
                                                 onCheckedChange={(checked) => handlePhaseCompletedChange(player.id, !!checked)}
                                                 disabled={isSelectedAsCloser}
                                             />
