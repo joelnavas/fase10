@@ -42,11 +42,16 @@ export default function PlayerScores({ game }: PlayerScoresProps) {
                     <TableBody>
                         {sortedPlayers.map((player) => (
                             <TableRow key={player.id} className={player.id === activePlayerId ? 'bg-primary/10' : ''}>
-                                <TableCell className={`font-medium ${player.id === activePlayerId ? 'text-primary' : ''}`}>{player.name}</TableCell>
+                                <TableCell className={`font-medium ${player.id === activePlayerId ? 'text-primary' : ''}`}>
+                                     <div className="flex items-center gap-2">
+                                        {game.status === 'finished' && game.winner?.id === player.id && <Trophy className="h-4 w-4 text-yellow-500" />}
+                                        <span>{player.name}</span>
+                                    </div>
+                                </TableCell>
                                 <TableCell className="text-center font-semibold">
                                     {player.currentPhase > PHASES.length ? (
                                         <span className="flex items-center justify-center gap-2 text-green-600">
-                                            <Trophy className="h-4 w-4" /> Finalizó
+                                            Finalizó
                                         </span>
                                     ) : (
                                         player.currentPhase
