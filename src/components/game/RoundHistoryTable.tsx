@@ -2,7 +2,7 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableCaption } from '@/components/ui/table';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Round, Player } from '@/lib/types';
-import { Trophy, Clock } from 'lucide-react';
+import { Trophy, Clock, CheckCircle, XCircle } from 'lucide-react';
 
 interface RoundHistoryTableProps {
     history: Round[];
@@ -29,7 +29,7 @@ export default function RoundHistoryTable({ history, players }: RoundHistoryTabl
         return `${s}s`;
     };
 
-    // Reconstruct the phase for each player at each round to ensure consistency
+    // Reconstruct the phase for each player at each round
     const playerPhaseAtRound: { [roundNum: number]: { [playerId: string]: number } } = {};
     players.forEach(player => {
         let currentPhase = 1;
@@ -67,19 +67,17 @@ export default function RoundHistoryTable({ history, players }: RoundHistoryTabl
                                 <TableCell className="font-medium text-center sticky left-0 bg-card">{round.roundNumber}</TableCell>
                                 {players.map(player => {
                                     const scoreData = round.scores.find(s => s.playerId === player.id);
-                                    let phaseNumberAtRound = playerPhaseAtRound[round.roundNumber]?.[player.id] ?? 1;
-                                    let phaseNumberToShow = phaseNumberAtRound;
-
-                                    if (scoreData?.phaseAchieved) {
-                                        phaseNumberToShow += 1;
-                                    }
+                                    const phaseNumberAtRound = playerPhaseAtRound[round.roundNumber]?.[player.id] ?? 1;
                                     
                                     return (
                                         <TableCell key={player.id} className="text-center">
-                                            <div className="flex flex-col items-center justify-center">
+                                            <div className="flex flex-col items-center justify-center space-y-1">
                                                 <span className="font-semibold">{scoreData?.points ?? '-'}</span>
-                                                <span className={`text-xs ${scoreData?.phaseAchieved ? 'text-green-600' : 'text-muted-foreground'}`}>Fase {phaseNumberToShow > 10 ? 10 : phaseNumberToShow}</span>
-                                                {round.closingPlayerId === player.id && <Trophy className="h-4 w-4 text-yellow-500 mt-1" title="Cerró la ronda" />}
+                                                <div className={`flex items-center gap-1 text-xs font-medium ${scoreData?.phaseAchieved ? 'text-green-600' : 'text-red-600'}`}>
+                                                    {scoreData?.phaseAchieved ? <CheckCircle className="h-3 w-3"/> : <XCircle className="h-3 w-3" />}
+                                                    <span>Fase {phaseNumberAtRound > 10 ? 10 : phaseNumberAtRound}</span>
+                                                </div>
+                                                {round.closingPlayerId === player.id && <Trophy className="h-4 w-4 text-yellow-500" title="Cerró la ronda" />}
                                             </div>
                                         </TableCell>
                                     );
@@ -93,7 +91,12 @@ export default function RoundHistoryTable({ history, players }: RoundHistoryTabl
                             </TableRow>
                         ))}
                     </TableBody>
-                    <TableCaption>Puntuaciones de cada ronda. El icono <Trophy className="inline h-4 w-4 text-yellow-500"/> indica quién cerró.</TableCaption>
+                    <TableCaption>
+                        Resultados de cada ronda.
+                        <CheckCircle className="inline h-3 w-3 mx-1 text-green-600"/> indica fase completada.
+                        <XCircle className="inline h-3 w-3 mx-1 text-red-600"/> indica fase no completada.
+                        <Trophy className="inline h-4 w-4 mx-1 text-yellow-500"/> indica quién cerró.
+                    </TableCaption>
                 </Table>
             </CardContent>
         </Card>
