@@ -166,26 +166,26 @@ export const useGameStore = create<GameState>()(
                 set(state => {
                     const game = state.games[gameId];
                     if (!game || !game.roundState) return state;
+
+                    const currentPlayerData = game.roundState.playerData[playerId];
+                    const updatedPlayerData = { ...currentPlayerData, ...data };
+
+                    if (data.completed === true) {
+                        updatedPlayerData.points = 0;
+                    } else if (data.completed === false) {
+                        updatedPlayerData.points = null;
+                    }
             
-                    const currentData = game.roundState.playerData[playerId];
-            
-                    const updatedPlayerData = {
-                        ...game.roundState.playerData,
-                        [playerId]: {
-                            ...currentData,
-                            ...data,
-                            // If player completed the phase, set points to 0 if they haven't been set
-                            ...(data.completed && currentData.points === null && { points: 0 }),
+                    const newRoundState: RoundState = {
+                        ...game.roundState,
+                        playerData: {
+                            ...game.roundState.playerData,
+                            [playerId]: updatedPlayerData,
                         },
                     };
             
-                    const updatedRoundState: RoundState = {
-                        ...game.roundState,
-                        playerData: updatedPlayerData,
-                    };
-            
                     return {
-                        games: { ...state.games, [gameId]: { ...game, roundState: updatedRoundState, updatedAt: new Date().toISOString() } },
+                        games: { ...state.games, [gameId]: { ...game, roundState: newRoundState, updatedAt: new Date().toISOString() } },
                     };
                 });
             },
