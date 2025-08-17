@@ -14,9 +14,11 @@ export default function RoundPlayerInputs() {
     const { toast } = useToast();
     const activeGameId = useGameStore(state => state.activeGameId);
     const game = useGameStore(state => activeGameId ? state.games[activeGameId] : null);
-    const roundState = game?.roundState;
+    
     // This is the correct way to get the active player ID, same as PlayerScores.tsx
     const activePlayerId = useGameStore(state => activeGameId ? state.games[activeGameId]?.roundState?.activePlayerId : null);
+    
+    const roundState = game?.roundState;
     const updateRoundPlayerData = useGameStore(state => state.updateRoundPlayerData);
     const endRound = useGameStore(state => state.endRound);
 
@@ -49,17 +51,28 @@ export default function RoundPlayerInputs() {
         if(activeGameId) endRound(activeGameId, closingPlayerId);
     };
     
-    const canCloseRound = (closingPlayerId: string) => {
-        if (!playerData[closingPlayerId].completed) return false;
+    const canCloseRound = (closingPlayerId: string): { canClose: boolean; reason: string } => {
+        const closingPlayerData = playerData[closingPlayerId];
+        if (!closingPlayerData.completed) {
+            return { canClose: false, reason: 'El jugador debe avanzar de fase para poder cerrar.' };
+        }
 
         if (game.gameMode === GameMode.WITH_POINTS) {
             for (const player of players) {
-                if (player.id !== closingPlayerId && playerData[player.id].points === null) {
-                    return false;
+                // Skip the check for the closing player
+                if (player.id === closingPlayerId) continue;
+                
+                const otherPlayerData = playerData[player.id];
+
+                // If the other player has NOT completed the phase, their points must be > 0
+                if (!otherPlayerData.completed) {
+                    if (otherPlayerData.points === null || otherPlayerData.points <= 0) {
+                        return { canClose: false, reason: `Ingresa un puntaje válido (> 0) para ${player.name}.` };
+                    }
                 }
             }
         }
-        return true;
+        return { canClose: true, reason: '' };
     };
     
     const sortedPlayers = [...players].sort((a, b) => {
@@ -75,7 +88,9 @@ export default function RoundPlayerInputs() {
             {sortedPlayers.map(player => {
                 const data = playerData[player.id];
                 if (!data) return null;
-                const isClosingPlayerDisabled = !canCloseRound(player.id);
+
+                const { canClose, reason } = canCloseRound(player.id);
+                const isClosingPlayerDisabled = !canClose;
                 const isPlayerTurn = player.id === activePlayerId;
 
                 return (
@@ -138,13 +153,7 @@ export default function RoundPlayerInputs() {
                                         </TooltipTrigger>
                                         {isClosingPlayerDisabled && (
                                             <TooltipContent>
-                                                <p>
-                                                    {
-                                                      !data.completed
-                                                        ? 'El jugador debe avanzar de fase para poder cerrar.'
-                                                        : 'Ingresa los puntos de los otros jugadores.'
-                                                    }
-                                                </p>
+                                                <p>{reason}</p>
                                             </TooltipContent>
                                         )}
                                     </Tooltip>
