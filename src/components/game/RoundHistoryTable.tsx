@@ -1,15 +1,16 @@
 'use client';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableCaption } from '@/components/ui/table';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Round, Player } from '@/lib/types';
+import { Round, Game } from '@/lib/types';
 import { Trophy, Clock, CheckCircle, XCircle } from 'lucide-react';
 
 interface RoundHistoryTableProps {
-    history: Round[];
-    players: Player[];
+    game: Game;
 }
 
-export default function RoundHistoryTable({ history, players }: RoundHistoryTableProps) {
+export default function RoundHistoryTable({ game }: RoundHistoryTableProps) {
+    const { history, players } = {history: game.roundHistory, players: game.players};
+    
     if (history.length === 0) {
         return null;
     }
@@ -57,36 +58,70 @@ export default function RoundHistoryTable({ history, players }: RoundHistoryTabl
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {history.slice().reverse().map(round => (
-                            <TableRow key={round.roundNumber}>
-                                <TableCell className="font-medium text-center sticky left-0 bg-card">{round.roundNumber}</TableCell>
-                                {players.map(player => {
-                                    const scoreData = round.scores.find(s => s.playerId === player.id);
-                                    const phaseNumberAtRound = playerPhaseAtRound[round.roundNumber]?.[player.id] ?? 1;
-                                    const didAdvance = scoreData?.phaseAchieved;
-                                    const phaseToShow = didAdvance ? phaseNumberAtRound + 1 : phaseNumberAtRound;
+                        {history.slice().reverse().map(round => {
+                             const isFinalRoundOfFinishedGame = game.status === 'finished' && round.roundNumber === game.currentRound;
 
-                                    return (
-                                        <TableCell key={player.id} className="text-center">
-                                            <div className="flex flex-col items-center justify-center space-y-1">
-                                                <span className="font-semibold">{scoreData?.points ?? '-'}</span>
-                                                <div className={`flex items-center gap-1 text-xs font-medium ${didAdvance ? 'text-green-600' : 'text-red-600'}`}>
-                                                    {didAdvance ? <CheckCircle className="h-3 w-3"/> : <XCircle className="h-3 w-3" />}
-                                                    <span>Fase {phaseToShow > 10 ? 10 : phaseToShow}</span>
+                             return (
+                                <TableRow key={round.roundNumber}>
+                                    <TableCell className="font-medium text-center sticky left-0 bg-card">{round.roundNumber}</TableCell>
+                                    {players.map(player => {
+                                        const scoreData = round.scores.find(s => s.playerId === player.id);
+                                        const playerAtEndState = game.players.find(p => p.id === player.id);
+                                        const phaseNumberAtRound = playerPhaseAtRound[round.roundNumber]?.[player.id] ?? 1;
+                                        const didAdvance = scoreData?.phaseAchieved;
+                                        const phaseToShow = didAdvance ? phaseNumberAtRound + 1 : phaseNumberAtRound;
+
+                                        if (isFinalRoundOfFinishedGame) {
+                                            const isWinner = player.id === game.winner?.id;
+                                            const didFinish = playerAtEndState && playerAtEndState.currentPhase > 10;
+                                            
+                                            return (
+                                                <TableCell key={player.id} className="text-center">
+                                                    <div className="flex flex-col items-center justify-center space-y-1">
+                                                        <span className="font-semibold">{scoreData?.points ?? '-'}</span>
+                                                        {isWinner ? (
+                                                            <div className="flex items-center gap-1 text-lg font-bold text-yellow-600">
+                                                                <Trophy className="h-5 w-5"/>
+                                                                <span>Ganador</span>
+                                                            </div>
+                                                        ) : didFinish ? (
+                                                             <div className="flex items-center gap-1 font-semibold text-green-600">
+                                                                <CheckCircle className="h-4 w-4"/>
+                                                                <span>Finalizó</span>
+                                                            </div>
+                                                        ) : (
+                                                            <div className="flex items-center gap-1 text-xs font-medium text-red-600">
+                                                                <XCircle className="h-3 w-3" />
+                                                                <span>Fase {phaseToShow > 10 ? 10 : phaseToShow}</span>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </TableCell>
+                                            )
+                                        }
+
+                                        return (
+                                            <TableCell key={player.id} className="text-center">
+                                                <div className="flex flex-col items-center justify-center space-y-1">
+                                                    <span className="font-semibold">{scoreData?.points ?? '-'}</span>
+                                                    <div className={`flex items-center gap-1 text-xs font-medium ${didAdvance ? 'text-green-600' : 'text-red-600'}`}>
+                                                        {didAdvance ? <CheckCircle className="h-3 w-3"/> : <XCircle className="h-3 w-3" />}
+                                                        <span>Fase {phaseToShow > 10 ? 10 : phaseToShow}</span>
+                                                    </div>
+                                                    {round.closingPlayerId === player.id && <Trophy className="h-4 w-4 text-yellow-500" title="Cerró la ronda" />}
                                                 </div>
-                                                {round.closingPlayerId === player.id && <Trophy className="h-4 w-4 text-yellow-500" title="Cerró la ronda" />}
-                                            </div>
-                                        </TableCell>
-                                    );
-                                })}
-                                 <TableCell className="text-center">
-                                    <div className="flex items-center justify-center gap-1 text-muted-foreground">
-                                        <Clock className="h-4 w-4"/>
-                                        <span>{formatDuration(round.duration)}</span>
-                                    </div>
-                                </TableCell>
-                            </TableRow>
-                        ))}
+                                            </TableCell>
+                                        );
+                                    })}
+                                    <TableCell className="text-center">
+                                        <div className="flex items-center justify-center gap-1 text-muted-foreground">
+                                            <Clock className="h-4 w-4"/>
+                                            <span>{formatDuration(round.duration)}</span>
+                                        </div>
+                                    </TableCell>
+                                </TableRow>
+                             )
+                        })}
                     </TableBody>
                     <TableCaption>
                         Resultados de cada ronda.

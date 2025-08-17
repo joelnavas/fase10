@@ -59,7 +59,7 @@ export default function GameBoard() {
             case 'stats':
                 return <GameStats game={game} />;
             case 'history':
-                return <RoundHistoryTable history={game.roundHistory} players={game.players} />;
+                return <RoundHistoryTable game={game} />;
             case 'round':
             default:
                 return game.roundState ? <RoundPlayerInputs /> : <p>Cargando ronda...</p>;
