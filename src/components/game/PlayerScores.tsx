@@ -34,14 +34,16 @@ export default function PlayerScores({ game }: PlayerScoresProps) {
                         <TableRow>
                             <TableHead>Jugador</TableHead>
                             <TableHead className="text-center">Fase</TableHead>
+                            {game.gameMode === 'WITH_POINTS' && <TableHead className="text-center">Puntos</TableHead>}
                             <TableHead className="text-center">Rondas Cerradas</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
                         {sortedPlayers.map((player) => (
-                            <TableRow key={player.id} className={player.id === activePlayerId ? 'bg-red-100 dark:bg-red-900/30' : ''}>
-                                <TableCell className={`font-medium ${player.id === activePlayerId ? 'text-red-700 dark:text-red-400' : ''}`}>{player.name}</TableCell>
+                            <TableRow key={player.id} className={player.id === activePlayerId ? 'bg-primary/10' : ''}>
+                                <TableCell className={`font-medium ${player.id === activePlayerId ? 'text-primary' : ''}`}>{player.name}</TableCell>
                                 <TableCell className="text-center font-semibold">{player.currentPhase > 10 ? '10' : player.currentPhase}</TableCell>
+                                 {game.gameMode === 'WITH_POINTS' && <TableCell className="text-center font-semibold">{player.score}</TableCell>}
                                 <TableCell className="text-center font-semibold">{getClosedRoundsCount(player.id)}</TableCell>
                             </TableRow>
                         ))}
