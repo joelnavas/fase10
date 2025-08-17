@@ -8,61 +8,35 @@ interface GameStatsProps {
 }
 
 export default function GameStats({ game }: GameStatsProps) {
-    const roundsPerPhase = PHASES.map((_, phaseIndex) => {
-        const phaseNumber = phaseIndex + 1;
-        const roundsCount = game.roundHistory.filter(round => {
-            // Count if any player achieved this phase in this round
-            return round.scores.some(score => {
-                const player = game.players.find(p => p.id === score.playerId);
-                return player?.completedPhases.includes(phaseNumber) && player.completedPhases.indexOf(phaseNumber) === game.roundHistory.indexOf(round);
-            });
-        }).length;
+    const roundsPerPhaseData: { [phase: number]: { [playerId: string]: number | string } } = {};
 
-        const playerRounds: { [key: string]: number } = {};
-        
+    PHASES.forEach((_, phaseIndex) => {
+        const phaseNumber = phaseIndex + 1;
+        roundsPerPhaseData[phaseNumber] = {};
+
         game.players.forEach(player => {
-            let roundsToCompletePhase = 0;
-            if (player.completedPhases.includes(phaseNumber)) {
-                const roundIndexCompleted = game.roundHistory.findIndex(round => round.roundNumber === (player.completedPhases.indexOf(phaseNumber) + 1));
-                const previousPhasesRounds = game.roundHistory.slice(0, roundIndexCompleted).length;
+            const completedPhaseIndex = player.completedPhases.indexOf(phaseNumber);
+
+            if (completedPhaseIndex !== -1) {
+                // Player has completed this phase
+                const roundCompleted = completedPhaseIndex + 1;
                 
                 let startRound = 1;
-
-                if(phaseNumber > 1) {
+                if (phaseNumber > 1) {
                     const prevPhase = phaseNumber - 1;
-                    if(player.completedPhases.includes(prevPhase)) {
-                         const prevPhaseIndex = player.completedPhases.indexOf(prevPhase);
-                         startRound = prevPhaseIndex + 2;
+                    const prevPhaseIndex = player.completedPhases.indexOf(prevPhase);
+                    if (prevPhaseIndex !== -1) {
+                        startRound = prevPhaseIndex + 2;
                     }
                 }
                 
-                const roundsInThisPhase = game.roundHistory.filter(r => r.roundNumber >= startRound && r.roundNumber <= roundIndexCompleted + 1).length;
-                roundsToCompletePhase = roundsInThisPhase;
-
+                const roundsTaken = roundCompleted - startRound + 1;
+                roundsPerPhaseData[phaseNumber][player.id] = roundsTaken;
             } else {
                  // Player has not completed this phase
-                 let startRound = 1;
-                 if(phaseNumber > 1) {
-                     const prevPhase = phaseNumber - 1;
-                     if(player.completedPhases.includes(prevPhase)) {
-                          const prevPhaseIndex = player.completedPhases.indexOf(prevPhase);
-                          startRound = prevPhaseIndex + 2;
-                     }
-                 }
-                const currentPhaseRounds = game.roundHistory.filter(r => r.roundNumber >= startRound);
-                roundsToCompletePhase = currentPhaseRounds.length;
-                if(player.currentPhase !== phaseNumber) roundsToCompletePhase = 0;
+                 roundsPerPhaseData[phaseNumber][player.id] = '-';
             }
-
-            playerRounds[player.id] = roundsToCompletePhase;
-        })
-
-
-        return {
-            phase: phaseNumber,
-            description: PHASES[phaseIndex],
-            playerRounds
-        };
+        });
     });
 
 
@@ -74,7 +48,7 @@ export default function GameStats({ game }: GameStatsProps) {
             </CardHeader>
             <CardContent>
                 <Table>
-                    <TableCaption>Un '0' indica que el jugador aún no llega o ya pasó esa fase en esta partida.</TableCaption>
+                    <TableCaption>Un '-' indica que el jugador aún no ha completado esa fase.</TableCaption>
                     <TableHeader>
                         <TableRow>
                             <TableHead>Fase</TableHead>
@@ -84,25 +58,28 @@ export default function GameStats({ game }: GameStatsProps) {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {roundsPerPhase.map(({ phase, description, playerRounds }) => (
-                            <TableRow key={phase}>
-                                <TableCell>
-                                    <div className="font-medium">{`Fase ${phase}`}</div>
-                                    <div className="text-xs text-muted-foreground">{description}</div>
-                                </TableCell>
-                                {game.players.map(player => {
-                                    const rounds = playerRounds[player.id];
-                                    const hasCompleted = player.completedPhases.includes(phase);
-                                    return (
-                                        <TableCell key={player.id} className="text-center font-semibold">
-                                           <span className={hasCompleted ? 'text-green-600' : 'text-foreground'}>
-                                                {rounds > 0 ? rounds : '-'}
-                                            </span>
-                                        </TableCell>
-                                    )
-                                })}
-                            </TableRow>
-                        ))}
+                        {PHASES.map((description, phaseIndex) => {
+                            const phaseNumber = phaseIndex + 1;
+                            return (
+                                <TableRow key={phaseNumber}>
+                                    <TableCell>
+                                        <div className="font-medium">{`Fase ${phaseNumber}`}</div>
+                                        <div className="text-xs text-muted-foreground">{description}</div>
+                                    </TableCell>
+                                    {game.players.map(player => {
+                                        const rounds = roundsPerPhaseData[phaseNumber][player.id];
+                                        const hasCompleted = rounds !== '-';
+                                        return (
+                                            <TableCell key={player.id} className="text-center font-semibold">
+                                                <span className={hasCompleted ? 'text-green-600' : 'text-foreground'}>
+                                                    {rounds}
+                                                </span>
+                                            </TableCell>
+                                        )
+                                    })}
+                                </TableRow>
+                            )
+                        })}
                     </TableBody>
                 </Table>
             </CardContent>
