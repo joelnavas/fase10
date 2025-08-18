@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Gamepad2, History, Trophy, HelpCircle, Menu, Github } from "lucide-react";
+import { Gamepad2, History, Trophy, HelpCircle, Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger, SheetClose } from "@/components/ui/sheet";
 
@@ -29,12 +29,6 @@ const Header = () => {
                 <Link href="/instructions">
                     <HelpCircle className="mr-2 h-4 w-4" />
                     Indicaciones
-                </Link>
-            </Button>
-             <Button variant="ghost" asChild>
-                <Link href="/github">
-                    <Github className="mr-2 h-4 w-4" />
-                    GitHub
                 </Link>
             </Button>
           </nav>
@@ -75,14 +69,6 @@ const Header = () => {
                             <Link href="/instructions">
                                 <HelpCircle className="mr-2 h-4 w-4" />
                                 Indicaciones
-                            </Link>
-                        </Button>
-                     </SheetClose>
-                      <SheetClose asChild>
-                        <Button variant="ghost" className="justify-start" asChild>
-                            <Link href="/github">
-                                <Github className="mr-2 h-4 w-4" />
-                                GitHub
                             </Link>
                         </Button>
                      </SheetClose>
